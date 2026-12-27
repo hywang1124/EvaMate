@@ -2,6 +2,8 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBe
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod upgrade;
+
 // Each entry upgrades user_version by one. Facts survive review and mastery.
 const MIGRATIONS: &[&str] = &[
     "CREATE TABLE attempts (
@@ -46,6 +48,8 @@ pub enum OpenError {
     Sql(#[from] rusqlite::Error),
     #[error("当前版本不支持学习库版本 {0}，数据未更改。")]
     UnsupportedVersion(i64),
+    #[error("旧版学习库备份未完成，已取消升级：{0}")]
+    Backup(#[from] std::io::Error),
 }
 
 pub fn open(path: &Path) -> Result<Connection, OpenError> {
@@ -54,6 +58,9 @@ pub fn open(path: &Path) -> Result<Connection, OpenError> {
     let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
     if !(0..=MIGRATIONS.len() as i64).contains(&version) {
         return Err(OpenError::UnsupportedVersion(version));
+    }
+    if version > 0 && version < MIGRATIONS.len() as i64 {
+        upgrade::backup(path, version)?;
     }
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
         tx.execute_batch(sql)?;
@@ -66,6 +73,9 @@ pub fn open(path: &Path) -> Result<Connection, OpenError> {
                     expression_marked FROM attempts LIMIT 0",
         )?;
         tx.prepare("SELECT question_id, incorrect, expression, mastered_at FROM reviews LIMIT 0")?;
+        // 版本号不代表旧库完整。偏好缺行或列的情况下也要整体回滚。
+        settings(&tx)?;
+        position(&tx)?;
     }
     tx.commit()?;
     Ok(conn)
