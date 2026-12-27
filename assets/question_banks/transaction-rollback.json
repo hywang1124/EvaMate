@@ -1,0 +1,38 @@
+{
+  "id": "db.savepoint.stock",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "DATABASE",
+  "questionType": "single_choice",
+  "knowledgePoints": ["セーブポイント","トランザクション","ロールバック"],
+  "title": "取り消される在庫更新",
+  "prompt": "SQLite の在庫表 stock は1行だけで、数量（qty）の初期値は7である。他の処理による更新はなく、次の文はすべて成功する。コミット後の数量はいくつか。",
+  "rows": [],
+  "sql": "BEGIN;\nUPDATE stock SET qty = qty - 2;\nSAVEPOINT pack;\nUPDATE stock SET qty = qty - 3;\nROLLBACK TO pack;\nCOMMIT;",
+  "options": [
+    { "id": "all", "text": "2" },
+    { "id": "first", "text": "5" },
+    { "id": "last", "text": "4" },
+    { "id": "none", "text": "7" }
+  ],
+  "correctOptionIds": ["first"],
+  "hintZh": "注意 SAVEPOINT 的位置。回滚到保存点与回滚整个事务的范围不同。",
+  "explanationJa": "最初の更新で数量は5になります。保存点 pack の後で引いた3個分だけが取り消され、最初の更新は COMMIT で確定します。",
+  "explanationZh": "先扣除 2，保存点记录的是数量为 5 时的事务状态。再扣除 3 后数量降为 2。ROLLBACK TO pack 撤销保存点之后的更新，恢复为 5，最后提交保留第一次扣减。",
+  "misconceptionZh": "ROLLBACK TO 不结束整个事务。若改用不带保存点的 ROLLBACK，两次扣减都会被撤销。",
+  "terms": [
+    { "ja": "保存点", "sql": "SAVEPOINT", "zh": "可局部回滚的位置" },
+    { "ja": "保存点まで戻す", "sql": "ROLLBACK TO", "zh": "撤销保存点之后的操作" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "この処理では二度目の更新だけを取り消しています。最初の更新も戻す必要があるなら、トランザクション全体をロールバックしましょう。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "DB-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

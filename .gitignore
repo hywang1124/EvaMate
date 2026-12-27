@@ -1,0 +1,22 @@
+# Only public artwork and question banks belong in the repository.
+/assets/*
+!/assets/icon.svg
+!/assets/question_banks/
+!/assets/characters/
+/assets/characters/*
+!/assets/characters/orbit/
+/assets/private/
+/.local/
+/node_modules/
+/dist/
+/src-tauri/target/
+/src-tauri/gen/
+*.sqlite*
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx

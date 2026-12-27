@@ -1,0 +1,38 @@
+{
+  "id": "sql.null.predicate",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "SQL",
+  "questionType": "single_choice",
+  "knowledgePoints": ["NULL 判定","三値論理","空文字列"],
+  "title": "返却日時が未登録の行",
+  "prompt": "貸出表の returned_at 列は、未返却なら NULL、返却済みなら日時を表す文字列を格納する。SQLite で未返却の行だけを抽出するには、空欄にどの条件を入れるか。",
+  "rows": [],
+  "sql": "SELECT id FROM loans\nWHERE /* ? */;",
+  "options": [
+    { "id": "equal", "text": "returned_at = NULL" },
+    { "id": "empty", "text": "returned_at = ''" },
+    { "id": "is-null", "text": "returned_at IS NULL" },
+    { "id": "not-null", "text": "returned_at IS NOT NULL" }
+  ],
+  "correctOptionIds": ["is-null"],
+  "hintZh": "未归还时没有日期值。区分 NULL、空字符串，以及普通比较运算符的判断结果。",
+  "explanationJa": "未返却の行では returned_at IS NULL が真になります。NULL との等価比較の結果は不明なので、WHERE 句でその行は選ばれません。",
+  "explanationZh": "IS NULL 专门检测空值。即使某行的日期是 NULL，表达式 returned_at = NULL 仍得到未知值，WHERE 只保留结果为真的行。空字符串是有值的文本，IS NOT NULL 则会选中已归还的记录。",
+  "misconceptionZh": "NULL 表示缺少值，不能当作空字符串，也不能用等号判断两个 NULL 相等。",
+  "terms": [
+    { "ja": "未返却", "sql": "outstanding", "zh": "尚未归还" },
+    { "ja": "値が未設定", "sql": "IS NULL", "zh": "尚未设置值" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "未返却の判定には IS NULL を使いましょう。等号で NULL と比較すると、未返却の行も抽出できません。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

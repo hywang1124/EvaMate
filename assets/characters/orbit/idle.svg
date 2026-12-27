@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="800" height="800">
+<title>Orbit — EvaMate's observatory fox</title>
+<defs>
+<linearGradient id="shell" x2=".4" y2="1"><stop stop-color="#fcffff"/><stop offset="1" stop-color="#9fb5ce"/></linearGradient>
+<linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#374a66"/><stop offset="1" stop-color="#0e1624"/></linearGradient>
+<g id="ear" stroke="#192336" stroke-width="8" stroke-linejoin="round">
+<path d="M103 135Q60 55 83 17Q106 7 168 92Z" fill="url(#shell)"/>
+<path d="M112 106Q91 69 94 39L146 88Z" fill="#ff7857" stroke-width="5"/>
+</g>
+<g id="eye"><path d="M130 177q0-17 13-17t13 17v13q0 17-13 17t-13-17" fill="#74f8e4"/><circle cx="139" cy="171" r="5" fill="#fff"/></g>
+</defs>
+<g stroke="#192336" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M240 338Q322 340 316 249Q313 217 338 198Q389 243 375 300Q353 388 240 368Z" fill="#f67b52"/>
+<path d="M316 249Q313 217 338 198Q376 235 377 267L346 250L342 274Z" fill="url(#shell)"/>
+<path d="M145 300Q112 331 93 301T131 236M251 263Q309 249 315 291T261 314" fill="url(#shell)"/>
+<path d="M128 326Q98 381 145 384Q178 386 184 341M218 341Q216 385 258 384Q306 382 268 320" fill="#374760"/>
+<path d="M143 232Q80 359 197 358T253 232" fill="url(#shell)"/>
+<path d="M127 242Q197 324 272 242L272 217H127Z" fill="#ff7857"/>
+<path d="M152 268L123 324L156 318L177 280" fill="#ff7857"/>
+<rect x="178" y="267" width="47" height="30" rx="10" fill="#5ee4d9"/>
+</g>
+<use href="#ear"/><use href="#ear" transform="translate(400) scale(-1 1)"/>
+<path d="M67 151Q84 77 186 79L210 55L211 78Q318 77 333 151L352 200L330 197L341 221Q301 264 200 264T59 221L70 197L48 200Z" fill="url(#shell)" stroke="#192336" stroke-width="8" stroke-linejoin="round"/>
+<path d="M90 177Q99 127 200 127T310 177Q323 239 200 239T90 177" fill="url(#glass)" stroke="#192336" stroke-width="7"/>
+<use href="#eye"/><use href="#eye" x="114"/>
+<path d="M184 198Q190 207 200 198Q210 207 216 198" fill="none" stroke="#74f8e4" stroke-width="5" stroke-linecap="round"/>
+<path d="M111 208h15m148 0h15" stroke="#ff8c75" stroke-width="7" stroke-linecap="round"/>
+<path d="M180 99h13l-6 16h-13zm17 0h13l-6 16h-13zm17 0h10l-6 16h-10z" fill="#ec6748"/>
+</svg>

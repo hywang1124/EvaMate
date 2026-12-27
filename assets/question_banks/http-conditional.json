@@ -1,0 +1,41 @@
+{
+  "id": "http.conditional.not-modified",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "NETWORK",
+  "questionType": "single_choice",
+  "knowledgePoints": ["条件付き GET","ETag","キャッシュの再検証"],
+  "title": "商品一覧の再検証",
+  "prompt": "クライアントが保存済みの商品一覧を再検証する。サーバー上の一覧の ETag も \"v7\" のままで、条件がなければ 200 を返す。次のリクエストに対してサーバーが返すべきステータスコードはどれか。",
+  "rows": [],
+  "sql": "GET /products HTTP/1.1\nHost: shop.example\nIf-None-Match: \"v7\"",
+  "options": [
+    { "id": "ok", "text": "200 OK" },
+    { "id": "no-content", "text": "204 No Content" },
+    { "id": "not-modified", "text": "304 Not Modified" },
+    { "id": "precondition", "text": "412 Precondition Failed" }
+  ],
+  "correctOptionIds": ["not-modified"],
+  "hintZh": "先判断标签是否匹配，再区分 GET 和写入方法在前提条件不满足时的响应。",
+  "explanationJa": "ETag が一致し、GET の If-None-Match 条件が成立しないため、サーバーは 304 を返します。一覧の本体は送信せず、クライアントは保存済みの内容を再利用できます。",
+  "explanationZh": "客户端只在 ETag 不匹配时才需要重新下载。当前标签也是 v7，因此条件不成立，GET 返回 304，沿用本地正文。204 不能表达缓存再验证成功。若是 PUT 等非 GET、非 HEAD 方法，同样的条件失败才会返回 412。",
+  "misconceptionZh": "不能仅凭“没有响应正文”就选择 204。应先识别请求方法和条件头。",
+  "terms": [
+    { "ja": "条件付きリクエスト", "sql": "If-None-Match", "zh": "标签不匹配时才执行请求" },
+    { "ja": "再検証", "sql": "revalidation", "zh": "确认已有缓存是否仍可复用" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "ETag が一致した場合は 304 を返し、一覧を再送せずに保存済みのデータを使えるようにしましょう。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "HTTP-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。",
+    "references": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2"
+    ]
+  }
+}

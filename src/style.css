@@ -1,0 +1,63 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+:root {
+  --surface: #121923;
+  --header: #18212e;
+  --tile: #1c2735;
+  --hover: #253345;
+  --well: #0c131d;
+  --text: #f2f5fb;
+  --body: #e0e8f3;
+  --muted: #abbacc;
+  --line: #303d4f;
+  --edge: #45566c;
+  --accent: #ff815f;
+  --cool: #6fe6d6;
+  --warning: #ffa284;
+  --ui: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  --mono: "Cascadia Mono", Consolas, Menlo, monospace;
+  --small: 13px;
+  --reading: 15px;
+  --space: 20px;
+  --radius: 9px;
+  --stroke: 1px solid var(--line);
+  --shadow: inset 0 1px 0 #ffffff08, 0 2px 5px #04091124;
+  --quick: 120ms;
+  font-family: var(--ui);
+  color: var(--text);
+  font-synthesis: none;
+  user-select: none;
+  cursor: default;
+  background: transparent;
+}
+:root[data-theme="night"] {
+  --surface: #192132;
+  --header: #202a3e;
+  --tile: #232f45;
+  --hover: #2e3e59;
+  --well: #141c2a;
+  --text: #e7edf7;
+  --body: #d4deec;
+  --muted: #b2c1d5;
+  --line: #38475f;
+  --edge: #536783;
+  --accent: #adc0ec;
+  --cool: #92d4cb;
+  --warning: #e7bfae;
+}
+html, body, #root { width: 100%; height: 100%; overflow: hidden; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:is(button, summary):focus-visible { outline: 2px solid var(--cool); outline-offset: -2px; }
+:lang(ja) {
+  font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans JP", "Microsoft YaHei UI", sans-serif;
+  line-break: strict;
+}
+:root[data-reduced="true"] *, :root[data-reduced="true"] *::before, :root[data-reduced="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

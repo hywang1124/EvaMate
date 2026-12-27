@@ -1,0 +1,38 @@
+{
+  "id": "cache.aside.stale-write",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "SYSTEM",
+  "questionType": "single_choice",
+  "knowledgePoints": ["キャッシュの整合性","競合状態","キャッシュアサイド"],
+  "title": "価格の更新とキャッシュの競合",
+  "prompt": "商品の価格をキャッシュし、見つからなければ DB から取得して保存する。初期状態ではキャッシュは空。次の順に処理が完了し、有効期限切れや他の操作はない。直後の DB の価格と、次の参照で返る価格はそれぞれいくらか。",
+  "rows": [],
+  "sql": "1  A: DB から 800 円を読み出す\n2  B: DB の価格を 900 円に更新・確定\n3  B: キャッシュを削除\n4  A: 手順 1 の値をキャッシュに保存",
+  "options": [
+    { "id": "fresh", "text": "DB は 900 円、参照結果は 900 円" },
+    { "id": "old", "text": "DB は 800 円、参照結果は 800 円" },
+    { "id": "inverted", "text": "DB は 800 円、参照結果は 900 円" },
+    { "id": "stale", "text": "DB は 900 円、参照結果は 800 円" }
+  ],
+  "correctOptionIds": ["stale"],
+  "hintZh": "分别追踪数据库和缓存中最后一次写入的内容，留意 A 最后写回的数据来自哪一步。",
+  "explanationJa": "B が確定した価格は 900 円です。その後、A が更新前の 800 円をキャッシュに書き込むため、次の参照では 800 円が返ります。",
+  "explanationZh": "步骤 2 已将数据库改为 900。步骤 3 删除缓存时，A 先前读到的 800 仍在本地。步骤 4 又把这个旧值填回缓存。下次查询命中缓存，跳过数据库，因此返回 800。",
+  "misconceptionZh": "更新数据库后删缓存，仍可能被更早开始的读请求回填旧值。缩短有效期只能限制错误持续的时间。",
+  "terms": [
+    { "ja": "競合状態", "sql": "race condition", "zh": "结果受操作先后影响的状态" },
+    { "ja": "古い値を書き戻す", "sql": "stale write", "zh": "把旧值写回缓存" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "更新前の値が書き戻される可能性があります。DB の読み取りからキャッシュへの保存までと、価格の更新からキャッシュの削除までを、商品ごとに同じロックで保護しませんか。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "CACHE-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

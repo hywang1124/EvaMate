@@ -1,0 +1,38 @@
+{
+  "id": "sql.join.paid-count",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "SQL",
+  "questionType": "single_choice",
+  "knowledgePoints": ["左外部結合","結合条件","COUNT"],
+  "title": "入金済みの注文数",
+  "prompt": "顧客は3人。顧客1は入金済み（paid = 1）の注文が2件、顧客2は未入金の注文が1件、顧客3は注文なし。orders.id は NOT NULL とする。次の SQL が返す件数を顧客 ID 順に並べたものはどれか。",
+  "rows": [],
+  "sql": "SELECT c.id, COUNT(o.id)\nFROM customers c LEFT JOIN orders o\n  ON o.customer_id = c.id AND o.paid = 1\nGROUP BY c.id\nORDER BY c.id;",
+  "options": [
+    { "id": "paid-only", "text": "2 のみ" },
+    { "id": "all-orders", "text": "2、1、0" },
+    { "id": "count-star", "text": "2、1、1" },
+    { "id": "count-id", "text": "2、0、0" }
+  ],
+  "correctOptionIds": ["count-id"],
+  "hintZh": "paid = 1 表示已付款。先确定 ON 匹配到哪些订单，再考虑 COUNT(o.id) 如何处理补出的 NULL。",
+  "explanationJa": "入金済みの注文が結合されるのは顧客1だけです。顧客2と3の行も残りますが、どちらも o.id が NULL なので、COUNT(o.id) は 0 になります。",
+  "explanationZh": "顾客 1 匹配两行。顾客 2 仅有未付款订单，顾客 3 没有订单，两者都由 LEFT JOIN 保留并在右侧补 NULL。COUNT(o.id) 忽略 NULL，故结果为 2、0、0。若把付款条件移到 WHERE，这两位顾客就会消失。",
+  "misconceptionZh": "COUNT(*) 连补出的行也会统计，未匹配到订单的顾客会被误记为 1 件。",
+  "terms": [
+    { "ja": "左外部結合", "sql": "LEFT JOIN", "zh": "保留左表未匹配的行" },
+    { "ja": "件数を数える", "sql": "COUNT(o.id)", "zh": "统计非空订单 ID 的数量" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "注文がゼロの顧客も表示したいので、入金条件は ON 句に置き、件数は注文 ID で数えましょう。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

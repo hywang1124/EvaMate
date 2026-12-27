@@ -1,0 +1,6 @@
+{
+  "identifier": "desktop",
+  "description": "Listen to local state changes and drag the pet or study panel.",
+  "windows": ["pet", "panel"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:event:allow-emit-to"]
+}

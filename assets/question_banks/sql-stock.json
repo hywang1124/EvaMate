@@ -1,0 +1,43 @@
+{
+  "id": "sql.stock.boundary",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.1",
+  "section": "SQL",
+  "questionType": "single_choice",
+  "knowledgePoints": ["SQL 比較演算子", "境界値", "数量を表す日本語"],
+  "title": "在庫数の境界条件",
+  "prompt": "在庫数が「20以上」の商品を抽出したい。次のSQLで実際に取得できる商品IDはどれか。",
+  "rows": [
+    { "id": "101", "stock": 18 },
+    { "id": "102", "stock": 20 },
+    { "id": "103", "stock": 21 },
+    { "id": "104", "stock": 30 }
+  ],
+  "sql": "SELECT id FROM products\nWHERE stock > 20;",
+  "options": [
+    { "id": "gte", "text": "102、103、104" },
+    { "id": "gt", "text": "103、104" },
+    { "id": "eq", "text": "102" },
+    { "id": "lte", "text": "101、102" }
+  ],
+  "correctOptionIds": ["gt"],
+  "hintZh": "需求是筛出库存至少为 20 的商品。题目问 SQL 实际查出了哪些商品，请留意库存恰好为 20 的那一行。",
+  "explanationJa": "該当するのは103（21個）と104（30個）です。stock > 20 は20を超える値だけを選ぶため、102（20個）は含まれません。",
+  "explanationZh": "命中 103（21 件）和 104（30 件）。条件 stock > 20 排除了库存为 20 的 102。要满足“20 以上”，应改用 stock >= 20。",
+  "misconceptionZh": "把题干里的业务要求当成查询结果，会多选库存恰好为 20 的 102。",
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "terms": [
+    { "ja": "20以上", "sql": ">= 20", "zh": "大于或等于 20，含 20" },
+    { "ja": "20を超える", "sql": "> 20", "zh": "大于 20，不含 20" }
+  ],
+  "referenceJa": "要件は「20以上」なので、在庫数がちょうど20の商品も対象です。比較演算子を > から >= に変更しませんか。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "network.tcp.framing",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "NETWORK",
+  "questionType": "single_choice",
+  "knowledgePoints": ["メッセージ境界","TCP","UDP"],
+  "title": "受信処理の切れ目",
+  "prompt": "同じ TCP 接続で命令を2件続けて送る。各 send で4バイトの送信に成功した。受信側のバッファは8バイトで、通常の recv を使う。命令を正しく復元する処理はどれか。",
+  "rows": [],
+  "sql": "send(\"PING\")\nsend(\"PONG\")",
+  "options": [
+    { "id": "buffer", "text": "受信したデータを蓄え、4バイトずつ取り出す" },
+    { "id": "one-call", "text": "recv 1回分を必ず1件の命令として扱う" },
+    { "id": "eight", "text": "最初の recv だけで必ず2件受け取れるとみなす" },
+    { "id": "udp", "text": "UDP に替え、到着順が送信順と一致するとみなす" }
+  ],
+  "correctOptionIds": ["buffer"],
+  "hintZh": "每条命令的长度固定。考虑一次读取只拿到半条命令，或同时收到两条的情况。",
+  "explanationJa": "TCP はバイトの順序を保ちますが、送信ごとの区切りは保ちません。受信済みのデータから4バイトずつ取り出し、端数は次の受信まで残します。",
+  "explanationZh": "两次发送可能被一次读完，也可能拆成多次读取。应将数据追加到缓冲区，有完整的 4 字节就取出一条命令。若连接关闭时还剩不足 4 字节，应按协议处理截断。UDP 保留数据报边界，但不保证按序到达。",
+  "misconceptionZh": "缓冲区容量只是一次可读的上限。TCP 不会让每次 recv 和一次 send 一一对应。",
+  "terms": [
+    { "ja": "区切り", "sql": "message boundary", "zh": "消息边界" },
+    { "ja": "端数を残す", "sql": "retain remainder", "zh": "保留不足一条消息的剩余数据" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "一度の受信で命令がそろうとは限りません。4バイトずつ切り出し、残りは次の受信に持ち越しましょう。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "NET-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。",
+    "references": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2",
+      "https://www.rfc-editor.org/rfc/rfc768.html"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "sql.having.net-quantity",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "SQL",
+  "questionType": "single_choice",
+  "knowledgePoints": ["集計後の絞り込み","GROUP BY","HAVING"],
+  "title": "返品を差し引いた販売数",
+  "prompt": "販売は正の数、返品は負の数で記録する。次の SQL で、返品を差し引いた販売数が10個以上の店舗を抽出する。結果に含まれる店舗はどれか。",
+  "rows": [],
+  "sql": "WITH sales(shop, qty) AS (\n  VALUES ('A', 6), ('A', 4), ('B', 9),\n         ('C', 12), ('C', -5))\nSELECT shop FROM sales\nGROUP BY shop\nHAVING SUM(qty) >= 10;",
+  "options": [
+    { "id": "a", "text": "A のみ" },
+    { "id": "c", "text": "C のみ" },
+    { "id": "ac", "text": "A と C" },
+    { "id": "none", "text": "該当なし" }
+  ],
+  "correctOptionIds": ["a"],
+  "hintZh": "每一家店单独求和，别忘了退货是负数。判断 10 是否也满足条件。",
+  "explanationJa": "店舗別の合計は A が10、B が9、C が7です。HAVING は集計後の各グループを判定するので、条件を満たすのは A だけです。",
+  "explanationZh": "按店分组后，A 的 6 + 4 = 10，B 为 9，C 的 12 − 5 = 7。HAVING 对分组结果执行 >= 10，A 恰好达到门槛。若先用 WHERE qty >= 10 筛明细，会误删小额销售和退货。",
+  "misconceptionZh": "把“单笔销售达到 10”当成“净销售总量达到 10”，会只看到 C 的那笔 12。",
+  "terms": [
+    { "ja": "返品を差し引く", "sql": "net of returns", "zh": "扣除退货" },
+    { "ja": "集計後に絞り込む", "sql": "HAVING", "zh": "对分组后的结果进行筛选" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "返品も含めて店舗ごとに合計してから、HAVING 句で10個以上の店舗に絞り込みましょう。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-004",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

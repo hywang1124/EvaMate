@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "orbit",
+  "name": "Orbit",
+  "themeColor": "#60e0d0",
+  "renderType": "sprite_2d",
+  "interaction": {
+    "headBottom": 0.38,
+    "faceY": 0.45,
+    "torsoY": 0.735,
+    "speechY": 0.28
+  },
+  "actions": {
+    "idle": "idle.png",
+    "correct": "idle.png",
+    "incorrect": "idle.png"
+  },
+  "lines": {
+    "ja": {
+      "petting": "お疲れさま。",
+      "rest": "少し休む？",
+      "greeting": "いい調子。",
+      "correct": "その調子！",
+      "incorrect": "一緒に確認しよう。"
+    },
+    "zh": {
+      "petting": "辛苦啦。",
+      "rest": "要休息一下吗？",
+      "greeting": "状态不错。",
+      "correct": "保持节奏！",
+      "incorrect": "一起再看一遍。"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "algorithm.binary.lower-bound",
+  "revision": 1,
+  "examCode": "EVAMATE",
+  "examVersion": "P1.2",
+  "section": "ALGORITHM",
+  "questionType": "single_choice",
+  "knowledgePoints": ["二分探索","半開区間","時間計算量"],
+  "title": "二分探索の比較回数",
+  "prompt": "昇順の配列 a の要素数を n = 2ᵏ（k は1以上の整数）とする。次の二分探索で a[m] < x を評価する回数の最大値と、その増え方の組合せはどれか。// は整数除算を表す。",
+  "rows": [],
+  "sql": "lo = 0; hi = n\nwhile lo < hi:\n    m = (lo + hi) // 2\n    if a[m] < x: lo = m + 1\n    else:        hi = m",
+  "options": [
+    { "id": "log", "text": "k 回、Θ(log n)" },
+    { "id": "log-plus-one", "text": "k + 1 回、Θ(log n)" },
+    { "id": "linear-bound", "text": "k + 1 回、Θ(n)" },
+    { "id": "linear", "text": "n 回、Θ(n)" }
+  ],
+  "correctOptionIds": ["log-plus-one"],
+  "hintZh": "令 x 小于最小元素，依次写出区间长度。// 表示整除。Θ 表示增长的紧确阶。",
+  "explanationJa": "例えば x が最小値より小さいと、区間の長さは毎回半分になります。k 回で長さが1になり、空にするためにもう1回比較します。最大は k + 1 回で、増え方は対数的です。",
+  "explanationZh": "左半区最多保留原长度的一半，右半区还会排除中间元素。x 小于最小值时每次都走左边，恰好达到上界。例如 n = 8，比较前长度依次为 8、4、2、1，共 4 次。k = log₂ n，常数 1 不改变增长阶。",
+  "misconceptionZh": "区间长度变成 1 时循环条件仍成立。只数折半到 1 的次数，会漏掉最后一次比较。",
+  "terms": [
+    { "ja": "半開区間", "sql": "[lo, hi)", "zh": "包含左端点、排除右端点的区间" },
+    { "ja": "対数時間", "sql": "Θ(log n)", "zh": "随输入规模对数增长的时间" }
+  ],
+  "reviewPromptJa": "コードレビューでどう説明しますか。",
+  "referenceJa": "探索範囲は右端を含まないので、要素が一つ残った時点でも比較が必要です。最小値を下回るケースもテストに加えましょう。",
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "ALG-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}
