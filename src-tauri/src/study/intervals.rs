@@ -9,12 +9,7 @@ fn date(day: &str) -> NaiveDate {
 }
 
 fn freeze(app: &mut Study, time: &str) {
-    let local = DateTime::parse_from_rfc3339(time).unwrap();
-    let now = Moment {
-        at: local.timestamp_millis(),
-        day: local.date_naive(),
-    };
-    app.clock = Box::new(move || now);
+    app.freeze_at(DateTime::parse_from_rfc3339(time).unwrap());
 }
 
 fn day(app: &mut Study, date: &str) {
@@ -105,6 +100,38 @@ fn expression(app: &mut Study, mastered: bool) {
         mastered,
     })
     .unwrap();
+}
+
+#[test]
+fn legacy_panel_and_record_list_keep_independent_mastery_timestamps_in_both_directions() {
+    let mut app = start();
+    attempt(&mut app, 0, true);
+    manual(&mut app, true);
+    expression(&mut app, false);
+    let check = |expected_knowledge: bool, expected_expression: bool, app: &Study| {
+        let current = app.snapshot().unwrap();
+        for review in [&current.review, &current.records[0].review] {
+            let shown = to_value(review).unwrap();
+            assert_eq!(shown["knowledgeMasteredAt"].is_number(), expected_knowledge);
+            assert_eq!(
+                shown["expressionMasteredAt"].is_number(),
+                expected_expression
+            );
+            assert_eq!(review.expression, !expected_expression);
+            assert_eq!(
+                review.mastered_at.is_some(),
+                expected_knowledge && expected_expression
+            );
+        }
+    };
+    check(true, false, &app);
+    day(&mut app, "2024-03-01");
+    expression(&mut app, true);
+    check(true, true, &app);
+    let review = app.quiz_snapshot().unwrap().review;
+    assert_ne!(review.knowledge_mastered_at, review.expression_mastered_at);
+    manual(&mut app, false);
+    check(false, true, &app);
 }
 
 #[test]
@@ -312,6 +339,60 @@ fn closing_and_reopening_keeps_schedule_settings_and_historical_dates() {
         reopened.history(1, 1).unwrap()[0].answer.session_id,
         session.session_id
     );
+}
+
+#[test]
+fn guessing_is_only_valid_on_a_correct_answer_and_does_not_create_a_fake_mistake() {
+    let mut app = start();
+    let s = attempt(&mut app, 0, true);
+    assess(&mut app, &s, &[Reason::Guess]);
+    let next = app
+        .act(Action::StudyNext {
+            mode: Mode::Review,
+            category: None,
+        })
+        .unwrap();
+    assert_eq!(next.session.unwrap().origin, Origin::Practice);
+    assert_eq!(pick(&mut app, 0).origin, Origin::Practice);
+    assert!(!memory(&app).knowledge.incorrect);
+    let wrong = answer(&mut app, false);
+    assert!(matches!(
+        app.act(Action::Diagnose {
+            session_id: wrong.session_id,
+            reasons: vec![Reason::Term, Reason::Guess],
+        }),
+        Err(StudyError::InvalidGuess)
+    ));
+    let report = app.learning().unwrap();
+    assert_eq!(report.metrics.reasons[&Reason::Guess], 1);
+    assert_eq!(report.metrics.reasons[&Reason::Term], 0);
+    assert_eq!(pick(&mut app, 0).origin, Origin::Relearn);
+}
+
+#[test]
+fn eligibility_checks_do_not_open_sessions_or_override_empty_mode_constraints() {
+    let mut app = start();
+    assert!(!app.has_candidate(Mode::Review).unwrap());
+    assert!(app.has_candidate(Mode::New).unwrap());
+    assert!(app.snapshot().unwrap().session.is_none());
+    for index in 0..app.bank.len() {
+        attempt(&mut app, index, true);
+        app.act(Action::SetKnowledge {
+            question_id: id(&app, index),
+            mastered: true,
+        })
+        .unwrap();
+    }
+    let session = app.quiz_snapshot().unwrap().session.unwrap().session_id;
+    assert!(!app.has_candidate(Mode::New).unwrap());
+    assert!(!app.has_candidate(Mode::Review).unwrap());
+    assert!(app.has_candidate(Mode::Mixed).unwrap());
+    assert_eq!(
+        app.quiz_snapshot().unwrap().session.unwrap().session_id,
+        session
+    );
+    manual(&mut app, false);
+    assert!(app.has_candidate(Mode::Review).unwrap());
 }
 
 #[test]

@@ -33,6 +33,8 @@ pub enum StudyError {
     Unanswered,
     #[error("选项不存在，请重新打开当前题目。")]
     InvalidOption,
+    #[error("只有答对时才可标记「猜对了」。")]
+    InvalidGuess,
     #[error("系统时间异常，无法记录作答时间。")]
     Clock,
     #[error("请选择小型、标准或大型。")]
@@ -314,12 +316,37 @@ impl Study {
     }
 
     pub fn today_completed(&self) -> Result<u32, StudyError> {
+        self.completed_on((self.clock)().day)
+    }
+
+    pub(crate) fn completed_on(&self, day: chrono::NaiveDate) -> Result<u32, StudyError> {
         Ok(self.conn.query_row(
             "SELECT count(DISTINCT question_id) FROM attempts WHERE study_day=?1
               AND question_id IN (SELECT value FROM json_each(?2))",
-            (self.today()?, &self.ids),
+            (day.to_string(), &self.ids),
             |row| row.get(0),
         )?)
+    }
+
+    /// 邀请发出前只探测能否开题，不创建会话，也不改变当前学习模式。
+    pub fn has_candidate(&self, mode: Mode) -> Result<bool, StudyError> {
+        if mode == Mode::Mixed {
+            return Ok(!self.bank.is_empty());
+        }
+        match queue::select(&self.conn, &self.bank, mode, None, (self.clock)().day) {
+            Ok(_) => Ok(true),
+            Err(StudyError::EmptyQueue) => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn freeze_at(&mut self, local: chrono::DateTime<chrono::FixedOffset>) {
+        let now = Moment {
+            at: local.timestamp_millis(),
+            day: local.date_naive(),
+        };
+        self.clock = Box::new(move || now);
     }
 
     pub fn has_unanswered(&self) -> Result<bool, StudyError> {

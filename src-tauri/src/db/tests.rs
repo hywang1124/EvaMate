@@ -223,7 +223,13 @@ fn failed_p11_upgrade_preserves_schema_version_and_original_data() {
         )
         .unwrap();
     assert_eq!(option, "gte");
-    assert!(review(&old, "sql.stock.boundary").unwrap().expression);
+    assert!(old
+        .query_row(
+            "SELECT expression FROM reviews WHERE question_id='sql.stock.boundary'",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+        .unwrap());
     let integrity: String = old
         .pragma_query_value(None, "integrity_check", |row| row.get(0))
         .unwrap();

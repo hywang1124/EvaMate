@@ -1,6 +1,6 @@
 use super::{db, Item, StudyError};
 use chrono::NaiveDate;
-use db::{Origin, Phase};
+use db::{Knowledge, Origin, Phase};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -19,19 +19,22 @@ pub(super) fn origin(
     question: &str,
     day: NaiveDate,
 ) -> Result<Origin, StudyError> {
-    let state = db::Memory::get(conn, question)?.knowledge;
-    Ok(match state.phase {
+    Ok(source(db::Memory::get(conn, question)?.knowledge, day))
+}
+
+fn source(state: Knowledge, day: NaiveDate) -> Origin {
+    match state.phase {
         Phase::New => Origin::New,
         _ if state.due.is_some_and(|due| due <= day) => Origin::Due,
-        Phase::Relearning => Origin::Relearn,
+        // 猜对、概念不熟或主动重入也会进入重学阶段，不能标成历史错题。
+        Phase::Relearning if state.incorrect => Origin::Relearn,
         _ => Origin::Practice,
-    })
+    }
 }
 
 #[derive(Default)]
 struct Candidate {
-    phase: Phase,
-    due: Option<NaiveDate>,
+    knowledge: Knowledge,
     last: i64,
     today: bool,
 }
@@ -56,8 +59,7 @@ pub(super) fn select(
             Ok((
                 row.get::<_, String>("question_id")?,
                 Candidate {
-                    phase: k.phase,
-                    due: k.due,
+                    knowledge: k,
                     last: row.get("seq")?,
                     today: row.get("today")?,
                 },
@@ -79,19 +81,20 @@ pub(super) fn select(
             continue;
         }
         let state = states.remove(&q.id).unwrap_or_default();
-        let new = state.phase == Phase::New;
-        let mastered = state.phase == Phase::Mastered;
+        let new = state.knowledge.phase == Phase::New;
+        let mastered = state.knowledge.phase == Phase::Mastered;
         if (mode == Mode::New && !new) || (mode == Mode::Review && (new || mastered)) {
             continue;
         }
-        let due = state.due.is_some_and(|d| d <= day);
-        let (rank, source) = match state.phase {
-            Phase::New if insert_new => (0, Origin::New),
-            Phase::New => (4, Origin::New),
-            Phase::Mastered => (5, Origin::Practice),
-            _ if due => (1, Origin::Due),
-            Phase::Relearning => (2, Origin::Relearn),
-            _ => (3, Origin::Practice),
+        let source = source(state.knowledge, day);
+        let due = source == Origin::Due;
+        let rank = match state.knowledge.phase {
+            Phase::New if insert_new => 0,
+            Phase::New => 4,
+            Phase::Mastered => 5,
+            _ if due => 1,
+            Phase::Relearning => 2,
+            _ => 3,
         };
         // 已在今天练过的题先让出位置。全部练过后按最近最少使用顺序轮转。
         let key = (
@@ -99,7 +102,7 @@ pub(super) fn select(
             state.today && !due,
             state.today && latest == Some(state.last),
             if state.today && !due { 0 } else { rank },
-            if due { state.due } else { None },
+            if due { state.knowledge.due } else { None },
             state.last,
             index,
         );

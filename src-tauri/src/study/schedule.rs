@@ -161,6 +161,9 @@ pub(super) fn diagnose(
     now: Moment,
 ) -> Result<(), StudyError> {
     let mut a = db::attempt(tx, session)?.ok_or(StudyError::StaleSession)?;
+    if !a.correct && Reason::Guess.in_mask(mask) {
+        return Err(StudyError::InvalidGuess);
+    }
     if a.reasons == mask {
         return Ok(());
     }

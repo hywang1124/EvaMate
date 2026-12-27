@@ -326,23 +326,35 @@ pub struct Review {
     pub incorrect: bool,
     pub expression: bool,
     pub mastered_at: Option<i64>,
+    pub knowledge_mastered_at: Option<i64>,
+    pub expression_mastered_at: Option<i64>,
+}
+
+impl Review {
+    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        let incorrect = row.get("incorrect")?;
+        let expression = row.get("expression")?;
+        Ok(Self {
+            pending: incorrect || expression,
+            incorrect,
+            expression,
+            // 旧版只有一个「掌握」标志。保留其含义，单独返回两个维度的实际时间。
+            mastered_at: row.get("mastered_at")?,
+            knowledge_mastered_at: row.get("knowledge_mastered_at")?,
+            expression_mastered_at: row.get("expression_mastered_at")?,
+        })
+    }
 }
 
 pub fn review(conn: &Connection, question_id: &str) -> rusqlite::Result<Review> {
     let review = conn
         .query_row(
-            "SELECT incorrect, expression, mastered_at FROM reviews WHERE question_id = ?1",
+            "SELECT c.incorrect, c.expression_due IS NOT NULL AS expression, r.mastered_at,
+                    c.mastered_at AS knowledge_mastered_at, c.expression_mastered_at
+             FROM study_cards c LEFT JOIN reviews r ON r.question_id = c.question_id
+             WHERE c.question_id = ?1",
             [question_id],
-            |row| {
-                let incorrect = row.get(0)?;
-                let expression = row.get(1)?;
-                Ok(Review {
-                    pending: incorrect || expression,
-                    incorrect,
-                    expression,
-                    mastered_at: row.get(2)?,
-                })
-            },
+            Review::read,
         )
         .optional()?;
     Ok(review.unwrap_or_default())
@@ -385,24 +397,18 @@ pub fn history(conn: &Connection) -> rusqlite::Result<Vec<History>> {
             SELECT max(rowid) AS latest, count(*) AS total, sum(correct) AS hits
             FROM attempts GROUP BY question_id
          )
-         SELECT a.*, coalesce(r.incorrect, 0) AS incorrect, coalesce(r.expression, 0) AS expression,
-                r.mastered_at, t.total, t.hits
+         SELECT a.*, c.incorrect, c.expression_due IS NOT NULL AS expression, r.mastered_at,
+                c.mastered_at AS knowledge_mastered_at, c.expression_mastered_at, t.total, t.hits
          FROM totals t JOIN attempts a ON a.rowid = t.latest
+         JOIN study_cards c ON c.question_id = a.question_id
          LEFT JOIN reviews r ON r.question_id = a.question_id
          ORDER BY a.rowid DESC",
     )?;
     let rows = statement.query_map([], |row| {
         let latest = Attempt::read(row)?;
-        let incorrect = row.get("incorrect")?;
-        let expression = row.get("expression")?;
         Ok(History {
             question_id: latest.question_id.clone(),
-            review: Review {
-                pending: incorrect || expression,
-                incorrect,
-                expression,
-                mastered_at: row.get("mastered_at")?,
-            },
+            review: Review::read(row)?,
             stats: Stats {
                 attempts: row.get("total")?,
                 correct: row.get("hits")?,
