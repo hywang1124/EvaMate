@@ -3,6 +3,7 @@ mod db;
 #[cfg(test)]
 mod desktop_tests;
 mod platform;
+mod profile;
 mod study;
 mod tray;
 mod window_manager;
@@ -444,14 +445,15 @@ pub fn run() {
         }))
         .setup(|app| {
             let root = app.path().app_data_dir()?;
-            let pack = root.join("characters/local");
-            let character = Character::load(&pack).ok_or("内置角色资源无效")?;
-            app.manage(character);
-            let data = if preview() {
-                root.join("preview")
+            let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+            let data = profile::data_dir(&root, &args)?;
+            let character = if args.iter().any(|a| a == "--orbit") {
+                Character::builtin()
             } else {
-                root
-            };
+                Character::load(&root.join("characters/local"))
+            }
+            .ok_or("内置角色资源无效")?;
+            app.manage(character);
             std::fs::create_dir_all(&data)?;
             app.manage(Mutex::new(Desktop::new(Study::open(
                 &data.join("learning.sqlite3"),

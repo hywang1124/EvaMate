@@ -124,7 +124,11 @@ impl Character {
     }
 
     pub fn load(dir: &Path) -> Option<Self> {
-        Self::local(dir).or_else(|| Self::decode(BUILTIN, SPRITE))
+        Self::local(dir).or_else(Self::builtin)
+    }
+
+    pub fn builtin() -> Option<Self> {
+        Self::decode(BUILTIN, SPRITE)
     }
 }
 
