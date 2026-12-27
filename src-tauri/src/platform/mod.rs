@@ -1,4 +1,27 @@
 #[cfg(target_os = "windows")]
+mod voice;
+#[cfg(target_os = "windows")]
+pub use voice::LocalSpeech;
+
+#[cfg(not(target_os = "windows"))]
+pub struct LocalSpeech;
+
+#[cfg(not(target_os = "windows"))]
+impl crate::speech::TtsProvider for LocalSpeech {
+    fn voices(&self) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+
+    fn read(
+        &self,
+        _: &crate::speech::Line,
+        _: &std::sync::atomic::AtomicBool,
+    ) -> Result<(), String> {
+        Err("此平台暂不支持本地朗读。".into())
+    }
+}
+
+#[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "windows")]
 pub use windows::{reduce_memory, shape, verify, visible, watch_display};
