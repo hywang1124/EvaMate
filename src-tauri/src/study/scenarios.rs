@@ -24,11 +24,14 @@ fn current(study: &Study) -> &Item {
 }
 
 #[test]
-fn rotates_all_ten_across_restarts_and_wraps_without_repeating() {
+fn rotates_whole_bank_across_restarts_and_wraps_without_repeating() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("cycle.sqlite3");
     let mut seen = HashSet::new();
-    for step in 0..10 {
+    let bank = bank::load().unwrap();
+    assert!(bank.len() >= 10);
+    assert_eq!(bank[9].question.id, "test.boundary.mutants");
+    for step in 0..bank.len() {
         let mut app = Study::open(&path).unwrap();
         let id = begin(&mut app);
         assert_eq!(id, begin(&mut app));
@@ -46,7 +49,7 @@ fn rotates_all_ten_across_restarts_and_wraps_without_repeating() {
         "sql.stock.boundary"
     );
     let history = app.snapshot().unwrap().records;
-    assert_eq!(history[0].question.id, "test.boundary.mutants");
+    assert_eq!(history[0].question.id, bank.last().unwrap().question.id);
     assert!(history
         .iter()
         .all(|r| r.answer.correct && !r.review.pending));
@@ -59,7 +62,8 @@ fn rotates_all_ten_across_restarts_and_wraps_without_repeating() {
 fn in_process_cycle_retry_and_each_distractor_use_server_key() {
     let mut app = Study::open(Path::new(":memory:")).unwrap();
     let mut ids = HashSet::new();
-    for _ in 0..10 {
+    assert!(app.bank.len() >= 10);
+    for _ in 0..app.bank.len() {
         let mut id = begin(&mut app);
         let item = current(&app);
         assert!(ids.insert(item.question.id.clone()));
@@ -87,7 +91,7 @@ fn in_process_cycle_retry_and_each_distractor_use_server_key() {
         }
     }
     let history = app.snapshot().unwrap().records;
-    assert_eq!(history.len(), 10);
+    assert_eq!(history.len(), app.bank.len());
     assert!(history
         .iter()
         .all(|r| r.stats.attempts == 4 && r.stats.correct == 1 && r.review.incorrect));

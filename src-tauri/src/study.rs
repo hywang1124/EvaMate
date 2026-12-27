@@ -3,10 +3,19 @@ pub use db::Settings;
 use rusqlite::{Connection, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
 mod bank;
+mod learning;
+mod queue;
+mod schedule;
+use db::Origin;
+pub use learning::{Entry, Learning};
+pub use queue::Mode;
+pub use schedule::Reason;
+use schedule::{Decision, Moment};
+#[cfg(test)]
+mod intervals;
 #[cfg(test)]
 mod scenarios;
 
@@ -28,6 +37,8 @@ pub enum StudyError {
     Clock,
     #[error("请选择小型、标准或大型。")]
     InvalidSize,
+    #[error("当前范围没有可练习的题目，请调整分类或学习模式。")]
+    EmptyQueue,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -39,6 +50,25 @@ pub enum StudyError {
 )]
 pub enum Action {
     Begin,
+    StudyNext {
+        mode: Mode,
+        category: Option<String>,
+    },
+    Pick {
+        question_id: String,
+    },
+    Diagnose {
+        session_id: String,
+        reasons: Vec<Reason>,
+    },
+    SetKnowledge {
+        question_id: String,
+        mastered: bool,
+    },
+    SetExpression {
+        question_id: String,
+        mastered: bool,
+    },
     Submit {
         session_id: String,
         option_id: String,
@@ -76,6 +106,12 @@ struct Choice {
 #[serde(rename_all = "camelCase")]
 pub struct Question {
     pub id: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub difficulty: u8,
+    #[serde(default)]
+    pub term_ids: Vec<String>,
     title: String,
     prompt: String,
     rows: Vec<Row>,
@@ -104,6 +140,8 @@ struct Explanation {
     misconception_zh: String,
     review_prompt_ja: String,
     reference_ja: String,
+    #[serde(default)]
+    reference_zh: String,
 }
 
 #[derive(Deserialize)]
@@ -137,6 +175,8 @@ struct Item {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
+    pub session_id: String,
+    pub reasons: Vec<Reason>,
     option_id: String,
     pub correct: bool,
     correct_option_id: String,
@@ -149,6 +189,8 @@ pub struct Answer {
 impl Item {
     fn answer(&self, attempt: db::Attempt) -> Answer {
         Answer {
+            session_id: attempt.session_id,
+            reasons: Reason::list(attempt.reasons),
             option_id: attempt.option_id,
             correct: attempt.correct,
             correct_option_id: self.correct_option_ids[0].clone(),
@@ -163,6 +205,7 @@ impl Item {
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub session_id: String,
+    pub origin: Origin,
     pub answer: Option<Answer>,
 }
 
@@ -184,10 +227,16 @@ pub struct ReviewRecord {
 }
 
 impl Snapshot {
-    fn read(conn: &Connection, item: &Item, active: Option<&str>) -> rusqlite::Result<Self> {
+    fn read(
+        conn: &Connection,
+        item: &Item,
+        active: Option<&str>,
+        origin: Origin,
+    ) -> rusqlite::Result<Self> {
         let session = match active {
             Some(id) => Some(Session {
                 session_id: id.to_owned(),
+                origin,
                 answer: db::attempt(conn, id)?.map(|attempt| item.answer(attempt)),
             }),
             None => None,
@@ -225,6 +274,9 @@ pub struct Study {
     bank: Vec<Item>,
     current: usize,
     active: Option<String>,
+    origin: Origin,
+    ids: String,
+    clock: Box<dyn Fn() -> Moment + Send>,
 }
 
 impl Study {
@@ -236,12 +288,45 @@ impl Study {
             .iter()
             .position(|item| Some(&item.question.id) == recent.as_ref())
             .unwrap_or(0);
+        let ids = serde_json::to_string(&bank.iter().map(|i| &i.question.id).collect::<Vec<_>>())
+            .map_err(|_| StudyError::InvalidQuestion)?;
         Ok(Self {
+            ids,
+            origin: Origin::New,
+            clock: Box::new(Moment::now),
             bank,
             current,
             conn,
             active: None,
         })
+    }
+
+    pub fn kv(&self, key: &str) -> Result<Option<String>, StudyError> {
+        Ok(db::kv(&self.conn, key)?)
+    }
+
+    pub fn set_kv(&mut self, key: &str, value: &str) -> Result<(), StudyError> {
+        Ok(db::set_kv(&self.conn, key, value)?)
+    }
+
+    pub fn today(&self) -> Result<String, StudyError> {
+        Ok((self.clock)().day.to_string())
+    }
+
+    pub fn today_completed(&self) -> Result<u32, StudyError> {
+        Ok(self.conn.query_row(
+            "SELECT count(DISTINCT question_id) FROM attempts WHERE study_day=?1
+              AND question_id IN (SELECT value FROM json_each(?2))",
+            (self.today()?, &self.ids),
+            |row| row.get(0),
+        )?)
+    }
+
+    pub fn has_unanswered(&self) -> Result<bool, StudyError> {
+        match &self.active {
+            Some(id) => Ok(db::attempt(&self.conn, id)?.is_none()),
+            None => Ok(false),
+        }
     }
 
     pub fn settings(&self) -> Result<Settings, StudyError> {
@@ -274,7 +359,12 @@ impl Study {
     fn read_snapshot(&self, with_history: bool) -> Result<Snapshot, StudyError> {
         // 作答、统计和复习列表必须读取同一次提交。答题页不加载含解析的历史。
         let tx = self.conn.unchecked_transaction()?;
-        let mut snapshot = Snapshot::read(&tx, &self.bank[self.current], self.active.as_deref())?;
+        let mut snapshot = Snapshot::read(
+            &tx,
+            &self.bank[self.current],
+            self.active.as_deref(),
+            self.origin,
+        )?;
         if with_history {
             snapshot.include_history(&tx, &self.bank)?;
         }
@@ -283,6 +373,7 @@ impl Study {
     }
 
     pub fn act(&mut self, action: Action) -> Result<Snapshot, StudyError> {
+        let now = (self.clock)();
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -290,37 +381,49 @@ impl Study {
         let item = &self.bank[current];
         let q = &item.question;
         let mut active = self.active.clone();
+        let mut origin = self.origin;
         let needs_history = matches!(
             action,
-            Action::Master { .. } | Action::FlagExpression { .. }
+            Action::Master { .. }
+                | Action::FlagExpression { .. }
+                | Action::SetExpression { .. }
+                | Action::SetKnowledge { .. }
         );
-        let reviewed = |id: &str| {
-            let index = self
-                .bank
+        let lookup = |id: &str| {
+            self.bank
                 .iter()
                 .position(|item| item.question.id == id)
-                .ok_or(StudyError::InvalidQuestion)?;
+                .ok_or(StudyError::InvalidQuestion)
+        };
+        let reviewed = |id: &str| {
+            let index = lookup(id)?;
             let session = db::latest_session(&tx, id)?.ok_or(StudyError::Unanswered)?;
             Ok::<_, StudyError>((index, session))
         };
         match action {
-            Action::Begin => {
+            Action::Begin | Action::StudyNext { .. } => {
                 let reuse = match &active {
                     Some(id) => db::attempt(&tx, id)?.is_none(),
                     None => false,
                 };
                 if !reuse {
-                    // 只按题包顺序轮换。未交卷的会话仍可继续，重启后接在最近一题之后。
-                    if active.is_some()
-                        || db::recent_question(&tx)?.as_deref() == Some(q.id.as_str())
-                    {
-                        current = (current + 1) % self.bank.len();
-                    }
+                    let (mode, category) = match action {
+                        Action::StudyNext { mode, category } => (mode, category),
+                        _ => (Mode::Mixed, None),
+                    };
+                    (current, origin) =
+                        queue::select(&tx, &self.bank, mode, category.as_deref(), now.day)?;
                     active = Some(Uuid::new_v4().to_string());
                 }
             }
+            Action::Pick { question_id } => {
+                current = lookup(&question_id)?;
+                origin = queue::origin(&tx, &question_id, now.day)?;
+                active = Some(Uuid::new_v4().to_string());
+            }
             Action::Challenge { question_id } => {
                 current = reviewed(&question_id)?.0;
+                origin = Origin::Practice;
                 active = Some(Uuid::new_v4().to_string());
             }
             Action::Submit {
@@ -331,40 +434,89 @@ impl Study {
                 if !q.options.iter().any(|choice| choice.id == option_id) {
                     return Err(StudyError::InvalidOption);
                 }
-                db::record(
+                origin = schedule::submit(
                     &tx,
-                    &session_id,
-                    &q.id,
-                    item.revision,
-                    &option_id,
-                    option_id == item.correct_option_ids[0],
-                    now_ms()?,
+                    db::Attempt {
+                        session_id,
+                        question_id: q.id.clone(),
+                        revision: item.revision,
+                        correct: option_id == item.correct_option_ids[0],
+                        option_id,
+                        answered_at: now.at,
+                        expression_marked: false,
+                        reasons: 0,
+                        day: now.day,
+                        origin,
+                    },
                 )?;
             }
             Action::Retry { session_id } => {
                 check_answered(&tx, active.as_deref(), &session_id)?;
+                origin = Origin::Practice;
                 active = Some(Uuid::new_v4().to_string());
             }
+            Action::Diagnose {
+                session_id,
+                reasons,
+            } => {
+                schedule::diagnose(&tx, &session_id, Reason::mask(&reasons), now)?;
+            }
             Action::MarkExpression { session_id } => {
-                check_answered(&tx, active.as_deref(), &session_id)?;
-                db::mark_expression(&tx, &session_id, &q.id)?;
+                check_session(active.as_deref(), &session_id)?;
+                let a = db::attempt(&tx, &session_id)?.ok_or(StudyError::Unanswered)?;
+                schedule::diagnose(&tx, &session_id, a.reasons | Reason::Expression as u8, now)?;
             }
             Action::Master { question_id } => {
-                reviewed(&question_id)?;
-                db::master(&tx, &question_id, now_ms()?)?;
+                let (_, session) = reviewed(&question_id)?;
+                schedule::decide(&tx, &question_id, &session, Decision::Both, now)?;
             }
             Action::FlagExpression { question_id } => {
                 let (_, session) = reviewed(&question_id)?;
-                db::flag_expression(&tx, &session, &question_id)?;
+                let a = db::attempt(&tx, &session)?.ok_or(StudyError::Unanswered)?;
+                db::save_reasons(&tx, &session, a.reasons | Reason::Expression as u8, true)?;
+                schedule::decide(
+                    &tx,
+                    &question_id,
+                    &session,
+                    Decision::Expression(false),
+                    now,
+                )?;
+            }
+            Action::SetExpression {
+                question_id,
+                mastered,
+            } => {
+                let (_, session) = reviewed(&question_id)?;
+                schedule::decide(
+                    &tx,
+                    &question_id,
+                    &session,
+                    Decision::Expression(mastered),
+                    now,
+                )?;
+            }
+            Action::SetKnowledge {
+                question_id,
+                mastered,
+            } => {
+                let (_, session) = reviewed(&question_id)?;
+                schedule::decide(
+                    &tx,
+                    &question_id,
+                    &session,
+                    Decision::Knowledge(mastered),
+                    now,
+                )?;
             }
         }
-        let mut snapshot = Snapshot::read(&tx, &self.bank[current], active.as_deref())?;
+        let mut snapshot = Snapshot::read(&tx, &self.bank[current], active.as_deref(), origin)?;
         if needs_history {
             snapshot.include_history(&tx, &self.bank)?;
         }
         tx.commit()?;
         self.current = current;
         self.active = active;
+        self.origin = origin;
         Ok(snapshot)
     }
 }
@@ -384,256 +536,5 @@ fn check_answered(conn: &Connection, active: Option<&str>, id: &str) -> Result<(
     Ok(())
 }
 
-fn now_ms() -> Result<i64, StudyError> {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| StudyError::Clock)?
-        .as_millis()
-        .try_into()
-        .map_err(|_| StudyError::Clock)
-}
-
 #[cfg(test)]
-mod tests {
-    use super::bank::BANK;
-    use super::*;
-    use serde_json::{json, to_value};
-    use std::collections::BTreeSet;
-    use tempfile::tempdir;
-
-    fn study() -> Study {
-        Study::open(Path::new(":memory:")).unwrap()
-    }
-
-    fn begin(study: &mut Study) -> String {
-        study
-            .act(Action::Begin)
-            .unwrap()
-            .session
-            .unwrap()
-            .session_id
-    }
-
-    fn submit(id: &str, option: &str) -> Action {
-        Action::Submit {
-            session_id: id.into(),
-            option_id: option.into(),
-        }
-    }
-
-    fn mark(id: &str) -> Action {
-        Action::MarkExpression {
-            session_id: id.into(),
-        }
-    }
-
-    fn master(study: &mut Study) -> Snapshot {
-        study
-            .act(Action::Master {
-                question_id: study.bank[study.current].question.id.clone(),
-            })
-            .unwrap()
-    }
-
-    #[test]
-    fn example_sql_matches_exactly_one_choice_and_requirement_includes_boundary() {
-        let item = Item::parse(BANK).unwrap();
-        let q = item.question;
-        let conn = Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE products (id TEXT PRIMARY KEY, stock INTEGER);")
-            .unwrap();
-        for row in q.rows {
-            conn.execute("INSERT INTO products VALUES (?1, ?2)", (&row.id, row.stock))
-                .unwrap();
-        }
-        // The question asks about membership, not the order of rows without ORDER BY.
-        let result = |sql: &str| {
-            conn.prepare(sql)
-                .unwrap()
-                .query_map([], |row| row.get::<_, String>(0))
-                .unwrap()
-                .collect::<rusqlite::Result<BTreeSet<_>>>()
-                .unwrap()
-        };
-        let actual = result(&q.sql);
-        let requirement = result("SELECT id FROM products WHERE stock >= 20");
-        assert_eq!(
-            actual,
-            BTreeSet::from(["103".to_string(), "104".to_string()])
-        );
-        assert_eq!(
-            requirement.difference(&actual).collect::<Vec<_>>(),
-            vec!["102"]
-        );
-        let matches: Vec<_> = q
-            .options
-            .iter()
-            .filter(|o| {
-                o.text
-                    .split('、')
-                    .map(str::to_owned)
-                    .collect::<BTreeSet<_>>()
-                    == actual
-            })
-            .map(|o| &o.id)
-            .collect();
-        assert_eq!(q.options.len(), 4);
-        assert_eq!(matches, vec![&item.correct_option_ids[0]]);
-    }
-
-    #[test]
-    fn duplicate_and_missing_answer_references_are_rejected() {
-        for malformed in [
-            BANK.replace("\"id\": \"gte\"", "\"id\": \"gt\""),
-            BANK.replace("[\"gt\"]", "[\"unknown\"]"),
-            BANK.replace("[\"gt\"]", "[\"gt\", \"eq\"]"),
-        ] {
-            assert!(matches!(
-                Item::parse(&malformed),
-                Err(StudyError::InvalidQuestion)
-            ));
-        }
-    }
-
-    #[test]
-    fn webview_contract_hides_solution_and_rejects_client_grading() {
-        let mut app = study();
-        let id = begin(&mut app);
-        assert_eq!(id, begin(&mut app));
-        let first = to_value(app.snapshot().unwrap()).unwrap();
-        assert_eq!(first["session"]["sessionId"], id);
-        assert_eq!(first["stats"]["attempts"], 0);
-        assert!(first["session"]["answer"].is_null());
-        assert!(!first.to_string().contains("correctOption"));
-        assert!(!first.to_string().contains("explanationJa"));
-        let mut action = json!({"type":"submit", "sessionId":id, "optionId":"gt", "correct":false});
-        assert!(serde_json::from_value::<Action>(action.clone()).is_err());
-        action.as_object_mut().unwrap().remove("correct");
-        let action = serde_json::from_value(action).unwrap();
-        let result = to_value(app.act(action).unwrap()).unwrap();
-        let answer = &result["session"]["answer"];
-        assert_eq!(answer["correct"], true);
-        assert_eq!(answer["correctOptionId"], "gt");
-        assert!(answer["explanationJa"].is_string());
-        assert_eq!(answer["terms"][0]["sql"], ">= 20");
-        assert_eq!(answer["answeredAt"], result["stats"]["lastAnsweredAt"]);
-        assert!(answer["answeredAt"].as_i64().unwrap() > 0);
-        assert_eq!(result["review"]["pending"], false);
-    }
-
-    #[test]
-    fn correct_answer_can_require_expression_review_across_restarts() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("study.sqlite3");
-        let mut app = Study::open(&path).unwrap();
-        let id = begin(&mut app);
-        let correct = app.act(submit(&id, "gt")).unwrap();
-        assert_eq!(correct.stats.correct, 1);
-        assert!(!correct.review.pending);
-        assert!(app.act(mark(&id)).unwrap().review.expression);
-        drop(app);
-
-        let mut reopened = Study::open(&path).unwrap();
-        let saved = reopened.snapshot().unwrap();
-        assert!(saved.session.is_none());
-        assert!(saved.review.pending && saved.review.expression && !saved.review.incorrect);
-        assert_eq!(saved.stats.last_answered_at, correct.stats.last_answered_at);
-        let next = reopened
-            .act(Action::Challenge {
-                question_id: saved.question.id,
-            })
-            .unwrap()
-            .session
-            .unwrap()
-            .session_id;
-        assert_ne!(id, next);
-        assert!(reopened.act(submit(&next, "gt")).unwrap().review.expression);
-        let cleared = master(&mut reopened);
-        assert!(cleared.review.mastered_at.is_some());
-        assert!(!cleared.review.pending && !cleared.review.expression);
-        drop(reopened);
-
-        let final_app = Study::open(&path).unwrap();
-        let history = final_app.snapshot().unwrap();
-        assert_eq!(history.review.mastered_at, cleared.review.mastered_at);
-        assert_eq!(history.stats.attempts, 2);
-        assert_eq!(history.stats.correct, 2);
-        assert!(
-            db::attempt(&final_app.conn, &id)
-                .unwrap()
-                .unwrap()
-                .expression_marked
-        );
-    }
-
-    #[test]
-    fn wrong_answer_replays_do_not_change_history_or_undo_mastery() {
-        let mut app = study();
-        let id = begin(&mut app);
-        let wrong = app.act(submit(&id, "gte")).unwrap();
-        assert!(wrong.review.pending && wrong.review.incorrect);
-        let replay = app.act(submit(&id, "gt")).unwrap();
-        assert_eq!(to_value(replay).unwrap(), to_value(wrong).unwrap());
-        let marked = app.act(mark(&id)).unwrap();
-        assert!(marked.review.incorrect && marked.review.expression);
-        let cleared = master(&mut app);
-        assert!(!cleared.review.pending);
-        assert!(!app.act(submit(&id, "gte")).unwrap().review.pending);
-        assert!(!app.act(mark(&id)).unwrap().review.pending);
-        let again = master(&mut app);
-        assert_eq!(cleared.review.mastered_at, again.review.mastered_at);
-        assert!(again.session.unwrap().answer.unwrap().expression_marked);
-        assert_eq!(again.stats.attempts, 1);
-        assert_eq!(again.stats.correct, 0);
-    }
-
-    #[test]
-    fn retry_requires_an_answer_and_rejects_stale_events() {
-        let mut app = study();
-        let first = begin(&mut app);
-        let retry = Action::Retry {
-            session_id: first.clone(),
-        };
-        assert!(matches!(app.act(mark(&first)), Err(StudyError::Unanswered)));
-        assert!(matches!(
-            app.act(retry.clone()),
-            Err(StudyError::Unanswered)
-        ));
-        assert!(matches!(
-            app.act(submit(&first, "?!")),
-            Err(StudyError::InvalidOption)
-        ));
-        assert_eq!(app.snapshot().unwrap().stats.attempts, 0);
-        app.act(submit(&first, "eq")).unwrap();
-        let second = app.act(retry.clone()).unwrap().session.unwrap();
-        assert_ne!(first, second.session_id);
-        assert!(second.answer.is_none());
-        for stale in [retry, mark(&first), submit(&first, "gte")] {
-            assert!(matches!(app.act(stale), Err(StudyError::StaleSession)));
-        }
-        let answer = app.act(submit(&second.session_id, "gt")).unwrap();
-        assert_eq!(answer.stats.attempts, 2);
-        assert_eq!(answer.stats.correct, 1);
-        assert!(answer.review.incorrect);
-        assert_ne!(begin(&mut app), second.session_id);
-    }
-
-    #[test]
-    fn failed_review_write_rolls_back_submission_and_allows_retry() {
-        let mut app = study();
-        let id = begin(&mut app);
-        app.conn.execute_batch(
-            "CREATE TRIGGER fail BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'fault'); END;",
-        ).unwrap();
-        assert!(matches!(
-            app.act(submit(&id, "eq")),
-            Err(StudyError::Sql(_))
-        ));
-        let before = app.snapshot().unwrap();
-        assert_eq!(before.stats.attempts, 0);
-        assert!(!before.review.pending);
-        assert!(before.session.unwrap().answer.is_none());
-        app.conn.execute_batch("DROP TRIGGER fail;").unwrap();
-        assert!(app.act(submit(&id, "eq")).unwrap().review.incorrect);
-    }
-}
+mod tests;

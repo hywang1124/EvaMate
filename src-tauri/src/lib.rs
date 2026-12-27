@@ -5,7 +5,7 @@ mod desktop_tests;
 mod platform;
 mod profile;
 pub mod speech;
-mod study;
+pub mod study;
 mod tray;
 mod window_manager;
 

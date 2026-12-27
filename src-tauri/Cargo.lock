@@ -903,6 +903,7 @@ name = "evamate"
 version = "0.1.2"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
  "png",
  "rusqlite",
  "serde",

@@ -2,7 +2,10 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBe
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod memory;
 mod upgrade;
+use chrono::NaiveDate;
+pub use memory::{Expression, Knowledge, Memory, Origin, Phase};
 
 // Each entry upgrades user_version by one. Facts survive review and mastery.
 const MIGRATIONS: &[&str] = &[
@@ -40,6 +43,7 @@ const MIGRATIONS: &[&str] = &[
     INSERT INTO preferences (id, size, theme, idle_animation, reduced_motion, auto_sleep, companion_lines)
         VALUES (1, 220, 'terminal', 1, 0, 1, 1);
     CREATE INDEX attempts_by_time ON attempts (answered_at);",
+    include_str!("db/v4.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -54,6 +58,7 @@ pub enum OpenError {
 
 pub fn open(path: &Path) -> Result<Connection, OpenError> {
     let mut conn = Connection::open(path)?;
+    conn.pragma_update(None, "foreign_keys", true)?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
     if !(0..=MIGRATIONS.len() as i64).contains(&version) {
@@ -76,6 +81,16 @@ pub fn open(path: &Path) -> Result<Connection, OpenError> {
         // 版本号不代表旧库完整。偏好缺行或列的情况下也要整体回滚。
         settings(&tx)?;
         position(&tx)?;
+        let invalid: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attempts WHERE study_day IS NULL OR revision <= 0)
+                 OR EXISTS(SELECT 1 FROM reviews r WHERE NOT EXISTS (
+                     SELECT 1 FROM attempts a WHERE a.question_id = r.question_id))",
+            [],
+            |row| row.get(0),
+        )?;
+        if invalid {
+            return Err(OpenError::Sql(rusqlite::Error::InvalidQuery));
+        }
     }
     tx.commit()?;
     Ok(conn)
@@ -172,76 +187,123 @@ pub fn save_position(conn: &Connection, x: i32, y: i32) -> rusqlite::Result<()> 
     Ok(())
 }
 
+pub fn kv(conn: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
+    conn.query_row(
+        "SELECT value FROM local_values WHERE key = ?1",
+        [key],
+        |row| row.get(0),
+    )
+    .optional()
+}
+
+pub fn set_kv(conn: &Connection, key: &str, value: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO local_values(key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        [key, value],
+    )?;
+    Ok(())
+}
+
 pub struct Attempt {
+    pub session_id: String,
+    pub question_id: String,
+    pub revision: u32,
     pub option_id: String,
     pub correct: bool,
     pub answered_at: i64,
     pub expression_marked: bool,
+    pub reasons: u8,
+    pub origin: Origin,
+    pub day: NaiveDate,
+}
+
+impl Attempt {
+    pub fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        Ok(Self {
+            session_id: row.get("session_id")?,
+            question_id: row.get("question_id")?,
+            revision: row.get("revision")?,
+            option_id: row.get("option_id")?,
+            correct: row.get("correct")?,
+            answered_at: row.get("answered_at")?,
+            expression_marked: row.get("expression_marked")?,
+            reasons: row.get("reasons")?,
+            origin: row.get("origin")?,
+            day: row
+                .get::<_, String>("study_day")?
+                .parse()
+                .map_err(|_| rusqlite::Error::InvalidQuery)?,
+        })
+    }
 }
 
 pub fn attempt(conn: &Connection, session_id: &str) -> rusqlite::Result<Option<Attempt>> {
     conn.query_row(
-        "SELECT option_id, correct, answered_at, expression_marked
-         FROM attempts WHERE session_id = ?1",
+        "SELECT * FROM attempts WHERE session_id = ?1",
         [session_id],
-        |row| {
-            Ok(Attempt {
-                option_id: row.get(0)?,
-                correct: row.get(1)?,
-                answered_at: row.get(2)?,
-                expression_marked: row.get(3)?,
-            })
-        },
+        Attempt::read,
     )
     .optional()
 }
 
 pub fn record(
     tx: &Transaction<'_>,
-    session_id: &str,
-    question_id: &str,
-    revision: u32,
-    option_id: &str,
-    correct: bool,
-    answered_at: i64,
+    a: &Attempt,
+    prior: Memory,
+    next: Memory,
 ) -> rusqlite::Result<()> {
+    let before = serde_json::to_string(&prior).map_err(|_| rusqlite::Error::InvalidQuery)?;
     let inserted = tx.execute(
-        "INSERT INTO attempts (session_id, question_id, revision, option_id, correct, answered_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(session_id) DO NOTHING",
+        "INSERT INTO attempts (session_id, question_id, revision, option_id, correct, answered_at,
+              study_day, origin, prior_state)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT(session_id) DO NOTHING",
         params![
-            session_id,
-            question_id,
-            revision,
-            option_id,
-            correct,
-            answered_at
+            a.session_id,
+            a.question_id,
+            a.revision,
+            a.option_id,
+            a.correct,
+            a.answered_at,
+            a.day.to_string(),
+            a.origin.key(),
+            before
         ],
     )?;
-    if inserted == 1 && !correct {
-        queue(tx, question_id, true)?;
+    if inserted == 1 {
+        next.save(tx, &a.question_id, &a.session_id, a.answered_at, "answer")?;
     }
     Ok(())
 }
 
-pub fn mark_expression(
-    tx: &Transaction<'_>,
-    session_id: &str,
-    question_id: &str,
-) -> rusqlite::Result<()> {
-    let changed = tx.execute(
-        "UPDATE attempts SET expression_marked = 1
-         WHERE session_id = ?1 AND question_id = ?2 AND expression_marked = 0",
-        params![session_id, question_id],
+pub fn previous(conn: &Connection, session: &str) -> rusqlite::Result<Option<Memory>> {
+    let prior: Option<String> = conn.query_row(
+        "SELECT prior_state FROM attempts WHERE session_id = ?1",
+        [session],
+        |r| r.get(0),
     )?;
-    if changed == 1 {
-        queue(tx, question_id, false)?;
-    }
+    prior
+        .map(|json| serde_json::from_str(&json).map_err(|_| rusqlite::Error::InvalidQuery))
+        .transpose()
+}
+
+pub fn save_reasons(
+    tx: &Transaction<'_>,
+    session: &str,
+    reasons: u8,
+    expression: bool,
+) -> rusqlite::Result<()> {
+    tx.execute(
+        "UPDATE attempts SET reasons=?1, expression_marked=?2 WHERE session_id=?3",
+        params![reasons, expression, session],
+    )?;
     Ok(())
 }
 
+// 以提交顺序为准。切换时区、系统时间回拨或同毫秒作答都不能让最新记录倒退。
 pub fn recent_question(conn: &Connection) -> rusqlite::Result<Option<String>> {
     conn.query_row(
-        "SELECT question_id FROM attempts ORDER BY answered_at DESC, rowid DESC LIMIT 1",
+        "SELECT question_id FROM attempts ORDER BY rowid DESC LIMIT 1",
         [],
         |row| row.get(0),
     )
@@ -250,48 +312,11 @@ pub fn recent_question(conn: &Connection) -> rusqlite::Result<Option<String>> {
 
 pub fn latest_session(conn: &Connection, question_id: &str) -> rusqlite::Result<Option<String>> {
     conn.query_row(
-        "SELECT session_id FROM attempts WHERE question_id = ?1
-         ORDER BY answered_at DESC, rowid DESC LIMIT 1",
+        "SELECT session_id FROM attempts WHERE question_id = ?1 ORDER BY rowid DESC LIMIT 1",
         [question_id],
         |row| row.get(0),
     )
     .optional()
-}
-
-// 复习页的主动标记可以让已掌握的题重新待练。重放作答页事件仍走 mark_expression。
-pub fn flag_expression(
-    tx: &Transaction<'_>,
-    session_id: &str,
-    question_id: &str,
-) -> rusqlite::Result<()> {
-    tx.execute(
-        "UPDATE attempts SET expression_marked = 1 WHERE session_id = ?1 AND question_id = ?2",
-        params![session_id, question_id],
-    )?;
-    queue(tx, question_id, false)
-}
-
-fn queue(tx: &Transaction<'_>, question_id: &str, incorrect: bool) -> rusqlite::Result<()> {
-    tx.execute(
-        "INSERT INTO reviews (question_id, incorrect, expression) VALUES (?1, ?2, ?3)
-         ON CONFLICT(question_id) DO UPDATE SET
-             incorrect = reviews.incorrect OR excluded.incorrect,
-             expression = reviews.expression OR excluded.expression,
-             mastered_at = NULL",
-        params![question_id, incorrect, !incorrect],
-    )?;
-    Ok(())
-}
-
-pub fn master(tx: &Transaction<'_>, question_id: &str, now: i64) -> rusqlite::Result<()> {
-    tx.execute(
-        "INSERT INTO reviews (question_id, mastered_at) VALUES (?2, ?1)
-         ON CONFLICT(question_id) DO UPDATE SET
-            incorrect = 0, expression = 0, mastered_at = excluded.mastered_at
-         WHERE reviews.mastered_at IS NULL",
-        params![now, question_id],
-    )?;
-    Ok(())
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -333,7 +358,8 @@ pub struct Stats {
 
 pub fn stats(conn: &Connection, question_id: &str) -> rusqlite::Result<Stats> {
     conn.query_row(
-        "SELECT count(*), coalesce(sum(correct), 0), max(answered_at)
+        "SELECT count(*), coalesce(sum(correct), 0),
+            (SELECT answered_at FROM attempts WHERE question_id=?1 ORDER BY rowid DESC LIMIT 1)
          FROM attempts WHERE question_id = ?1",
         [question_id],
         |row| {
@@ -354,213 +380,39 @@ pub struct History {
 }
 
 pub fn history(conn: &Connection) -> rusqlite::Result<Vec<History>> {
-    // 同毫秒内多次作答，以插入顺序消歧，保证列表和手动标记选中同一次作答。
     let mut statement = conn.prepare(
         "WITH totals AS (
-            SELECT question_id, count(*) AS total, sum(correct) AS hits
+            SELECT max(rowid) AS latest, count(*) AS total, sum(correct) AS hits
             FROM attempts GROUP BY question_id
          )
-         SELECT a.question_id, a.option_id, a.correct, a.answered_at, a.expression_marked,
-             coalesce(r.incorrect, 0), coalesce(r.expression, 0), r.mastered_at, t.total, t.hits
-         FROM totals t JOIN attempts a ON a.rowid = (
-             SELECT rowid FROM attempts WHERE question_id = t.question_id
-             ORDER BY answered_at DESC, rowid DESC LIMIT 1
-         )
-         LEFT JOIN reviews r ON r.question_id = t.question_id
-         ORDER BY a.answered_at DESC, a.rowid DESC",
+         SELECT a.*, coalesce(r.incorrect, 0) AS incorrect, coalesce(r.expression, 0) AS expression,
+                r.mastered_at, t.total, t.hits
+         FROM totals t JOIN attempts a ON a.rowid = t.latest
+         LEFT JOIN reviews r ON r.question_id = a.question_id
+         ORDER BY a.rowid DESC",
     )?;
     let rows = statement.query_map([], |row| {
-        let answered_at = row.get(3)?;
-        let incorrect = row.get(5)?;
-        let expression = row.get(6)?;
+        let latest = Attempt::read(row)?;
+        let incorrect = row.get("incorrect")?;
+        let expression = row.get("expression")?;
         Ok(History {
-            question_id: row.get(0)?,
-            latest: Attempt {
-                option_id: row.get(1)?,
-                correct: row.get(2)?,
-                answered_at,
-                expression_marked: row.get(4)?,
-            },
+            question_id: latest.question_id.clone(),
             review: Review {
                 pending: incorrect || expression,
                 incorrect,
                 expression,
-                mastered_at: row.get(7)?,
+                mastered_at: row.get("mastered_at")?,
             },
             stats: Stats {
-                attempts: row.get(8)?,
-                correct: row.get(9)?,
-                last_answered_at: Some(answered_at),
+                attempts: row.get("total")?,
+                correct: row.get("hits")?,
+                last_answered_at: Some(latest.answered_at),
             },
+            latest,
         })
     })?;
     rows.collect()
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::{Arc, Barrier};
-    use std::thread;
-    use tempfile::tempdir;
-
-    #[test]
-    fn migration_backfills_only_wrong_questions_and_keeps_records() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("upgrade.sqlite3");
-        let old = Connection::open(&path).unwrap();
-        old.execute_batch(MIGRATIONS[0]).unwrap();
-        old.execute_batch(
-            "PRAGMA user_version = 1;
-             INSERT INTO attempts VALUES
-             ('a', 'q1', 1, 'x', 0, 1), ('b', 'q1', 1, 'y', 0, 2), ('c', 'q2', 1, 'z', 1, 3);",
-        )
-        .unwrap();
-        drop(old);
-        let conn = open(&path).unwrap();
-        assert_eq!(stats(&conn, "q1").unwrap().attempts, 2);
-        assert!(review(&conn, "q1").unwrap().incorrect);
-        assert!(!review(&conn, "q2").unwrap().pending);
-        assert!(!attempt(&conn, "c").unwrap().unwrap().expression_marked);
-        drop(conn);
-        assert_eq!(stats(&open(&path).unwrap(), "q1").unwrap().attempts, 2);
-    }
-
-    #[test]
-    fn failed_migration_rolls_back_and_future_version_is_preserved() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("version.sqlite3");
-        let old = Connection::open(&path).unwrap();
-        old.execute_batch("CREATE TABLE reviews (legacy TEXT);")
-            .unwrap();
-        assert!(matches!(open(&path), Err(OpenError::Sql(_))));
-        assert!(!old.table_exists(None, "attempts").unwrap());
-        let version = || old.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0));
-        assert_eq!(version().unwrap(), 0);
-        old.pragma_update(None, "user_version", 999).unwrap();
-        assert!(matches!(
-            open(&path),
-            Err(OpenError::UnsupportedVersion(999))
-        ));
-        assert_eq!(version().unwrap(), 999);
-        assert!(old.table_exists(None, "reviews").unwrap());
-    }
-
-    fn p11_database(path: &Path) -> Connection {
-        let conn = Connection::open(path).unwrap();
-        conn.execute_batch(MIGRATIONS[0]).unwrap();
-        conn.execute_batch(MIGRATIONS[1]).unwrap();
-        conn.execute_batch(
-            "PRAGMA user_version = 2;
-             INSERT INTO attempts VALUES
-              ('old-1', 'sql.stock.boundary', 1, 'gte', 0, 100, 0),
-              ('old-2', 'sql.stock.boundary', 1, 'gt', 1, 100, 1);
-             INSERT INTO reviews VALUES ('sql.stock.boundary', 0, 1, NULL);",
-        )
-        .unwrap();
-        conn
-    }
-
-    #[test]
-    fn p11_upgrade_keeps_attempts_expression_and_stable_question_identity() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("p11.sqlite3");
-        drop(p11_database(&path));
-        for _ in 0..2 {
-            let conn = open(&path).unwrap();
-            let version: i64 = conn
-                .pragma_query_value(None, "user_version", |row| row.get(0))
-                .unwrap();
-            assert_eq!(version, 3);
-            assert_eq!(settings(&conn).unwrap(), Settings::default());
-            assert_eq!(position(&conn).unwrap(), None);
-            let records = history(&conn).unwrap();
-            assert_eq!(records.len(), 1);
-            let record = &records[0];
-            assert_eq!(record.question_id, "sql.stock.boundary");
-            assert_eq!(record.stats.attempts, 2);
-            assert_eq!(record.stats.correct, 1);
-            assert_eq!(record.latest.option_id, "gt");
-            assert!(record.latest.correct && record.latest.expression_marked);
-            assert!(record.review.expression && !record.review.incorrect);
-            assert_eq!(
-                latest_session(&conn, &record.question_id)
-                    .unwrap()
-                    .as_deref(),
-                Some("old-2")
-            );
-        }
-    }
-
-    #[test]
-    fn incomplete_p11_schema_does_not_advance_version_or_overwrite_old_rows() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("incomplete.sqlite3");
-        let old = p11_database(&path);
-        old.execute_batch("ALTER TABLE reviews RENAME COLUMN expression TO legacy_expression")
-            .unwrap();
-        assert!(matches!(open(&path), Err(OpenError::Sql(_))));
-        let version: i64 = old
-            .pragma_query_value(None, "user_version", |row| row.get(0))
-            .unwrap();
-        assert_eq!(version, 2);
-        assert!(!old.table_exists(None, "preferences").unwrap());
-        let flag: bool = old
-            .query_row("SELECT legacy_expression FROM reviews", [], |row| {
-                row.get(0)
-            })
-            .unwrap();
-        assert!(flag);
-        assert_eq!(stats(&old, "sql.stock.boundary").unwrap().attempts, 2);
-    }
-
-    #[test]
-    fn failed_p11_upgrade_preserves_schema_version_and_original_data() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("conflict.sqlite3");
-        let old = p11_database(&path);
-        old.execute_batch("CREATE INDEX attempts_by_time ON attempts(session_id)")
-            .unwrap();
-        assert!(matches!(open(&path), Err(OpenError::Sql(_))));
-        assert!(!old.table_exists(None, "preferences").unwrap());
-        let version: i64 = old
-            .pragma_query_value(None, "user_version", |row| row.get(0))
-            .unwrap();
-        assert_eq!(version, 2);
-        assert_eq!(stats(&old, "sql.stock.boundary").unwrap().attempts, 2);
-        assert_eq!(attempt(&old, "old-1").unwrap().unwrap().option_id, "gte");
-        assert!(review(&old, "sql.stock.boundary").unwrap().expression);
-        let integrity: String = old
-            .pragma_query_value(None, "integrity_check", |row| row.get(0))
-            .unwrap();
-        assert_eq!(integrity, "ok");
-    }
-
-    #[test]
-    fn concurrent_submissions_share_one_settlement_and_review_reason() {
-        let dir = tempdir().unwrap();
-        let path = dir.path().join("parallel.sqlite3");
-        let barrier = Arc::new(Barrier::new(2));
-        let workers = [true, false].map(|correct| {
-            let mut conn = open(&path).unwrap();
-            let start = Arc::clone(&barrier);
-            thread::spawn(move || {
-                start.wait();
-                let tx = conn
-                    .transaction_with_behavior(TransactionBehavior::Immediate)
-                    .unwrap();
-                let choice = if correct { "right" } else { "wrong" };
-                record(&tx, "same", "q", 1, choice, correct, 100).unwrap();
-                tx.commit().unwrap();
-            })
-        });
-        for worker in workers {
-            worker.join().unwrap();
-        }
-        let conn = open(&path).unwrap();
-        let result = attempt(&conn, "same").unwrap().unwrap();
-        assert_eq!(stats(&conn, "q").unwrap().attempts, 1);
-        assert_eq!(result.correct, result.option_id == "right");
-        assert_eq!(review(&conn, "q").unwrap().incorrect, !result.correct);
-    }
-}
+mod tests;
