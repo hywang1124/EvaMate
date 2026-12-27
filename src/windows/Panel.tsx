@@ -1,8 +1,11 @@
 import { ArrowRight, BookMarked, Check, CircleAlert, CircleCheck, RotateCcw } from 'lucide-react'
-import { useRef, type MouseEvent } from 'react'
 import { PanelHeader } from '../components/PanelHeader'
-import { moveButtonFocus } from '../components/focusButtons'
-import { ChoiceText, choiceLabel, Disclosure, Explanation, Prompt } from '../components/StudyContent'
+import { setPanelTerm, useDesktop } from '../core/desktop'
+import { Disclosure, Explanation, Prompt } from '../components/StudyContent'
+import { QuestionBody } from '../components/QuestionBody'
+import { Reading } from '../components/Reading'
+import { useClickGuard } from '../components/useClickGuard'
+import { knowledgeDone } from '../components/Diagnosis'
 import type { Action, Answer, Snapshot } from '../types/study'
 import Review from './Review'
 import './panel.css'
@@ -16,56 +19,31 @@ interface PanelProps {
   busy: boolean
 }
 
-function Quiz({ snapshot: { question, session }, act, busy }: PanelProps) {
-  return (
-    <div className="ev-scroll ev-quiz">
-      <Prompt question={question} />
-      <div className="ev-instructions">
-        <span>单选 · 点击作答</span>
-        <Disclosure label="中文提示"><p>{question.hintZh}</p></Disclosure>
-      </div>
-      <div className="ev-options" role="group" aria-label="选项"
-        onKeyDown={event => moveButtonFocus(event.currentTarget, event.nativeEvent)}>
-        {question.options.map((option, i) => (
-          <button
-            type="button"
-            lang="ja"
-            key={option.id}
-            aria-label={`${choiceLabel(i)} ${option.text}`}
-            disabled={busy || !session}
-            onClick={() => session && act({ type: 'submit', sessionId: session.sessionId, optionId: option.id })}
-          >
-            <span>{choiceLabel(i)}</span>
-            <ChoiceText text={option.text} />
-            <ArrowRight />
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function Result({ snapshot: { question, review }, act, close, busy, answer, sessionId }:
   PanelProps & { answer: Answer; sessionId: string }) {
-  const canMaster = answer.correct && review.pending && !answer.expressionMarked
+  const canMaster = answer.correct && review.incorrect && !knowledgeDone(review)
   return (
     <>
       <div className="ev-scroll ev-result">
         <div className={answer.correct ? 'ev-pass' : 'ev-miss'} role="status">
           {answer.correct ? <CircleCheck /> : <CircleAlert />}
           <h1>{answer.correct ? '回答正确' : '回答有误'}</h1>
-          {review.pending && <span>{canMaster ? '仍待复习' : '已加入待复习'}</span>}
-          {review.masteredAt !== null && <span>已掌握</span>}
+          {knowledgeDone(review) ? <span>{review.expression ? '技术已掌握 · 表达待练' : '技术已掌握'}</span> :
+            review.pending && <span>{canMaster ? '仍待复习' : '已加入待复习'}</span>}
         </div>
-        <Explanation question={question} answer={answer} busy={busy} pendingExpression={review.expression}
-          mark={() => act({ type: 'markExpression', sessionId })} />
+        <Disclosure label="回看题目"><Prompt question={question} /></Disclosure>
+        <Explanation question={question} answer={answer} busy={busy} pendingExpression={review.expression} act={act}
+          masteredExpression={review.expressionMasteredAt != null}
+          mark={() => act(review.expressionMasteredAt != null || answer.expressionMarked
+            ? { type: 'setExpression', questionId: question.id, mastered: false }
+            : { type: 'markExpression', sessionId })} />
       </div>
       <footer>
         <button type="button" disabled={busy} onClick={() => act({ type: 'retry', sessionId })}>
           <RotateCcw />重新挑战
         </button>
         {canMaster && (
-          <button type="button" disabled={busy} onClick={() => act({ type: 'master', questionId: question.id })}>
+          <button type="button" disabled={busy} onClick={() => act({ type: 'setKnowledge', questionId: question.id, mastered: true })}>
             标记已掌握
           </button>
         )}
@@ -82,21 +60,9 @@ export default function Panel(props: PanelProps) {
   const { snapshot: { session, records }, page, close, busy, act } = props
   const view = page === 'review' ? 'review' : session?.answer ? 'result' : 'question'
   const screenKey = `${view}-${session?.sessionId ?? ''}`
-  const lastClick = useRef<{ target: EventTarget; x: number; y: number; time: number } | null>(null)
-
-  // 双击后原控件可能被新题或详情替换，避免第二击误操作新画面。
-  function preventClickThrough(event: MouseEvent) {
-    if (!event.detail) return
-    const { clientX: x, clientY: y, timeStamp: time, target } = event
-    const last = lastClick.current
-    if (last && last.target instanceof Element && !last.target.isConnected &&
-        time - last.time < 450 && Math.hypot(x - last.x, y - last.y) < 5) {
-      event.preventDefault()
-      event.stopPropagation()
-      return
-    }
-    lastClick.current = { target, x, y, time }
-  }
+  const preventClickThrough = useClickGuard()
+  const prefs = useDesktop(state => state.view?.prefs)
+  const terms = useDesktop(state => state.view?.terms)
 
   return (
     <main className="ev-panel" aria-busy={busy} onClickCapture={preventClickThrough}>
@@ -108,9 +74,13 @@ export default function Panel(props: PanelProps) {
         )}
       </PanelHeader>
       <div className="ev-screen" key={screenKey}>
-        {page === 'review' ? <Review records={records} act={act} busy={busy} /> : session?.answer ? (
-          <Result {...props} sessionId={session.sessionId} answer={session.answer} />
-        ) : <Quiz {...props} />}
+        {page === 'review' ? <Review records={records} act={act} busy={busy} /> : (
+          <Reading terms={terms ?? []} furigana={!!prefs?.furigana} busy={busy} save={setPanelTerm}>
+            {session?.answer ? (
+              <Result {...props} sessionId={session.sessionId} answer={session.answer} />
+            ) : <div className="ev-scroll ev-quiz"><QuestionBody {...props} /></div>}
+          </Reading>
+        )}
       </div>
     </main>
   )

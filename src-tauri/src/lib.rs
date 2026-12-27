@@ -2,8 +2,13 @@ mod character;
 mod db;
 #[cfg(test)]
 mod desktop_tests;
+mod glossary;
+mod hub;
 mod platform;
+mod preferences;
 mod profile;
+mod reminder;
+mod scheduler;
 pub mod speech;
 pub mod study;
 mod tray;
@@ -18,6 +23,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Intent {
+    Dashboard,
     Menu,
     Quiz,
     Review,
@@ -43,6 +49,12 @@ enum Page {
 
 struct Desktop {
     study: Study,
+    version: u64,
+    prefs: preferences::Preferences,
+    glossary: glossary::Glossary,
+    hub_open: bool,
+    hub_requested: std::time::Instant,
+    scheduler: scheduler::Scheduler,
     settings: Settings,
     sleeping: bool,
     visible: bool,
@@ -54,6 +66,8 @@ struct Desktop {
 
 #[derive(Serialize)]
 struct View {
+    prefs: preferences::Preferences,
+    terms: Vec<glossary::Term>,
     generation: u32,
     page: Option<Page>,
     snapshot: Option<Snapshot>,
@@ -70,9 +84,15 @@ struct PetStatus {
 }
 
 impl Desktop {
-    fn new(study: Study) -> Result<Self, study::StudyError> {
+    fn new(study: Study) -> Result<Self, String> {
         Ok(Self {
-            settings: study.settings()?,
+            settings: study.settings().map_err(|e| e.to_string())?,
+            prefs: preferences::Preferences::load(&study)?,
+            glossary: glossary::Glossary::load(&study)?,
+            version: 0,
+            hub_open: false,
+            hub_requested: std::time::Instant::now(),
+            scheduler: scheduler::Scheduler::default(),
             study,
             sleeping: false,
             visible: true,
@@ -88,7 +108,7 @@ impl Desktop {
             settings: self.settings,
             sleeping: self.sleeping,
             visible: self.visible,
-            studying: self.page.is_some(),
+            studying: self.page.is_some() || self.hub_open,
         }
     }
 
@@ -108,7 +128,14 @@ impl Desktop {
                 s.records.clear();
             }
         }
+        let terms = match (&self.page, &snapshot) {
+            (Some(Page::Review), _) => self.glossary.terms(None),
+            (Some(Page::Quiz), Some(s)) => self.glossary.terms(Some(&s.question.term_ids)),
+            _ => Vec::new(),
+        };
         View {
+            prefs: self.prefs.clone(),
+            terms,
             generation: self.generation,
             page: self.page,
             snapshot,
@@ -123,14 +150,35 @@ impl Desktop {
         self.generation = self.generation.wrapping_add(1);
     }
 
-    fn transition(&mut self, intent: Intent) -> Result<(), String> {
+    fn next(&self) -> Action {
+        Action::StudyNext {
+            mode: self.prefs.mode,
+            category: None,
+        }
+    }
+
+    fn transition(&mut self, intent: Intent) -> Result<Intent, String> {
         self.requested = std::time::Instant::now();
         match intent {
+            Intent::Dashboard => {
+                self.hub_requested = self.requested;
+                self.hub_open = true;
+                if self.page == Some(Page::Menu) {
+                    self.change_page(None);
+                }
+            }
             Intent::Menu => self.change_page(Some(Page::Menu)),
             Intent::Quiz | Intent::Review | Intent::Settings => {
                 let page = match intent {
                     Intent::Quiz => {
-                        self.study.act(Action::Begin).map_err(|e| e.to_string())?;
+                        match self.study.act(self.next()) {
+                            Ok(_) => {}
+                            Err(study::StudyError::EmptyQueue) => {
+                                return self.transition(Intent::Dashboard)
+                            }
+                            Err(error) => return Err(error.to_string()),
+                        }
+                        self.version = self.version.wrapping_add(1);
                         Page::Quiz
                     }
                     Intent::Review => Page::Review,
@@ -150,7 +198,8 @@ impl Desktop {
             }
             Intent::AutoSleep => {
                 // 计时到点与开题可能同时发生，最终由后端检查当前窗口。
-                if self.page.is_none() && self.visible && self.settings.auto_sleep {
+                if self.page.is_none() && !self.hub_open && self.visible && self.settings.auto_sleep
+                {
                     self.sleeping = true;
                 }
             }
@@ -166,11 +215,12 @@ impl Desktop {
             }
             Intent::Exit => {}
         }
-        Ok(())
+        Ok(intent)
     }
 
     fn apply(&mut self, action: Action, generation: u32) -> Result<View, String> {
         let allowed = match action {
+            Action::Pick { .. } | Action::StudyNext { .. } => false,
             Action::Challenge { .. } | Action::FlagExpression { .. } => {
                 self.page == Some(Page::Review)
             }
@@ -182,7 +232,13 @@ impl Desktop {
         if !allowed || generation != self.generation {
             return self.view();
         }
-        if let (Some(Page::Quiz), Action::Master { question_id }) = (self.page, &action) {
+        if let (
+            Some(Page::Quiz),
+            Action::Master { question_id }
+            | Action::SetKnowledge { question_id, .. }
+            | Action::SetExpression { question_id, .. },
+        ) = (self.page, &action)
+        {
             let current = self.study.quiz_snapshot().map_err(|e| e.to_string())?;
             if *question_id != current.question.id
                 || current.session.as_ref().is_none_or(|s| s.answer.is_none())
@@ -190,9 +246,23 @@ impl Desktop {
                 return Ok(self.with_snapshot(Some(current)));
             }
         }
+        if let (Some(Page::Quiz), Action::Diagnose { session_id, .. }) = (self.page, &action) {
+            let current = self.study.quiz_snapshot().map_err(|e| e.to_string())?;
+            if !current
+                .session
+                .as_ref()
+                .is_some_and(|s| s.session_id == *session_id && s.answer.is_some())
+            {
+                return Ok(self.with_snapshot(Some(current)));
+            }
+        }
         let review_changed = matches!(
             action,
-            Action::Master { .. } | Action::FlagExpression { .. }
+            Action::Master { .. }
+                | Action::FlagExpression { .. }
+                | Action::SetKnowledge { .. }
+                | Action::SetExpression { .. }
+                | Action::Diagnose { .. }
         );
         let start = matches!(
             action,
@@ -201,7 +271,16 @@ impl Desktop {
         if start || review_changed {
             self.requested = std::time::Instant::now();
         }
-        let snapshot = self.study.act(action).map_err(|e| e.to_string())?;
+        let action = if matches!(action, Action::Begin) {
+            self.next()
+        } else {
+            action
+        };
+        let mut snapshot = self.study.act(action).map_err(|e| e.to_string())?;
+        self.version = self.version.wrapping_add(1);
+        if self.page == Some(Page::Review) && !start && snapshot.records.is_empty() {
+            snapshot = self.study.snapshot().map_err(|e| e.to_string())?;
+        }
         if start {
             self.sleeping = false;
             self.page = Some(Page::Quiz);
@@ -271,8 +350,9 @@ fn dispatch_from(app: &AppHandle, intent: Intent, generation: Option<u32>) -> Re
                 return Ok(());
             }
         }
-        // Let both WebView2 controllers close before the event loop ends.
-        for name in ["panel", "pet"] {
+        app.state::<speech::Speech>().stop(None, None);
+        window_manager::dashboard::remember(app);
+        for name in ["invite", "dashboard", "panel", "pet"] {
             if let Some(window) = app.get_webview_window(name) {
                 if let Err(error) = window.destroy() {
                     eprintln!("关闭窗口失败：{error}");
@@ -283,29 +363,49 @@ fn dispatch_from(app: &AppHandle, intent: Intent, generation: Option<u32>) -> Re
         }
         return Ok(());
     }
-    let (status, changed, was_visible) = {
+    let (status, changed, was_visible, panel_open, cancelled, transition) = {
         let state = app.state::<Shared>();
         let mut d = state.lock().map_err(|_| LOCK_ERROR)?;
         if generation.is_some_and(|expected| d.generation != expected) {
             return Ok(());
         }
         let before = (d.generation, d.visible);
-        d.transition(intent)?;
-        (d.status(), before.0 != d.generation, before.1)
+        let cancelled = reminder::cancel(&mut d)?;
+        let transition = d.transition(intent);
+        (
+            d.status(),
+            before.0 != d.generation,
+            before.1,
+            d.page.is_some(),
+            cancelled,
+            transition,
+        )
     };
+    if cancelled {
+        reminder::dismiss(app);
+    }
+    let intent = transition?;
+    if changed {
+        app.state::<speech::Speech>().stop(Some("panel"), None);
+    }
     // 窗口位置与尺寸事件也需要读设置，不能持有学习锁调用系统窗口。
     if matches!(intent, Intent::Show | Intent::ResetPosition) || (!was_visible && status.visible) {
         window_manager::restore(app, matches!(intent, Intent::ResetPosition))
             .map_err(|e| e.to_string())?;
     }
-    if changed && !status.studying {
+    if changed && !panel_open {
         window_manager::hide(app, !status.visible).map_err(|e| e.to_string())?;
     }
     notify_pet(app, status)?;
-    if !status.studying && (status.sleeping || !status.visible) {
+    if !panel_open && (status.sleeping || !status.visible) {
         window_manager::release_panel(app).map_err(|e| e.to_string())?;
     } else if changed {
-        window_manager::refresh_panel(app, status.studying).map_err(|e| e.to_string())?;
+        window_manager::refresh_panel(app, panel_open).map_err(|e| e.to_string())?;
+    }
+    if matches!(intent, Intent::Dashboard) {
+        window_manager::dashboard::open(app);
+    } else if matches!(intent, Intent::Quiz) {
+        hub::notify(app);
     }
     Ok(())
 }
@@ -352,9 +452,11 @@ fn save_settings(
         let resize = d.settings.size != settings.size;
         d.study.save_settings(settings).map_err(|e| e.to_string())?;
         d.settings = settings;
+        d.version = d.version.wrapping_add(1);
         (d.status(), d.view()?, resize)
     };
     notify_pet(&app, status)?;
+    hub::notify(&app);
     if resize {
         window_manager::resize_pet(&app).map_err(|e| e.to_string())?;
     }
@@ -402,6 +504,7 @@ fn act(
     if let Some(status) = status {
         notify_pet(&app, status)?;
     }
+    hub::notify(&app);
     Ok(view)
 }
 
@@ -455,12 +558,14 @@ pub fn run() {
             }
             .ok_or("内置角色资源无效")?;
             app.manage(character);
+            app.manage(speech::Speech::default());
             std::fs::create_dir_all(&data)?;
             app.manage(Mutex::new(Desktop::new(Study::open(
                 &data.join("learning.sqlite3"),
             )?)?));
             tray::install(app.handle())?;
             window_manager::create(app.handle())?;
+            scheduler::start(app.handle())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -474,6 +579,19 @@ pub fn run() {
             navigate,
             window_manager::drag_window,
             window_manager::finish_drag,
+            window_manager::dashboard::dashboard_ready,
+            hub::hub_view,
+            hub::hub_act,
+            hub::hub_history,
+            hub::hub_save,
+            hub::hub_term,
+            hub::hub_appearance,
+            hub::panel_term,
+            hub::speak,
+            hub::stop_speech,
+            hub::open_project,
+            reminder::invitation,
+            reminder::respond,
             present,
             act
         ])

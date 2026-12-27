@@ -1,4 +1,25 @@
 use crate::character::Mask;
+
+pub fn open_project() -> Result<(), String> {
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let url = windows_sys::w!("https://github.com/hywang1124/EvaMate");
+    // SAFETY: 仅处理应用内的固定项目链接，不接受网页或文件路径输入。
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            windows_sys::w!("open"),
+            url,
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result as isize > 32 {
+        Ok(())
+    } else {
+        Err("无法打开浏览器，请访问 https://github.com/hywang1124/EvaMate".into())
+    }
+}
 use tauri::Manager;
 use tauri::WebviewWindow;
 use webview2_com::Microsoft::Web::WebView2::Win32::{

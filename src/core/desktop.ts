@@ -2,14 +2,17 @@ import { invoke } from '@tauri-apps/api/core'
 import { emitTo } from '@tauri-apps/api/event'
 import { create } from 'zustand'
 import type { Action, Settings, Snapshot } from '../types/study'
+import type { Preferences, Term, TermState } from '../types/learning'
 
 export const defaultSettings: Settings = {
   size: 220, theme: 'terminal', idleAnimation: true, reducedMotion: false,
   autoSleep: true, companionLines: true,
 }
-export type Intent = 'menu' | 'quiz' | 'review' | 'settings' | 'close' | 'hide' | 'exit'
+export type Intent = 'menu' | 'quiz' | 'review' | 'settings' | 'dashboard' | 'close' | 'hide' | 'exit'
   | 'sleep' | 'wake' | 'autoSleep' | 'resetPosition'
 interface View {
+  prefs?: Preferences
+  terms?: Term[]
   generation: number
   page: 'menu' | 'quiz' | 'review' | 'settings' | null
   snapshot: Snapshot | null
@@ -36,6 +39,18 @@ export function applyAppearance(settings: Settings) {
   const root = document.documentElement
   root.dataset.theme = settings.theme
   root.dataset.reduced = String(settings.reducedMotion)
+}
+
+export async function setPanelTerm(id: string, favorite: boolean, state: TermState) {
+  const { view, busy } = useDesktop.getState()
+  if (!view || busy) return
+  useDesktop.setState({ busy: true, error: '' })
+  try {
+    const next = await invoke<View>('panel_term', { id, favorite, state, generation: view.generation })
+    if (useDesktop.getState().view === view) useDesktop.setState({ view: next, busy: false })
+  } catch (error) {
+    if (useDesktop.getState().view === view) useDesktop.setState({ error: String(error), busy: false })
+  }
 }
 
 export async function saveSettings(settings: Settings) {

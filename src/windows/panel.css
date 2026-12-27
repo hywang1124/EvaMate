@@ -536,3 +536,131 @@
 }
 .ev-surface > :is(.ev-menu, .ev-panel) { animation: ev-appear var(--quick) ease-out; }
 .ev-screen, .ev-disclosure[open] > :not(summary) { animation: ev-reveal var(--quick) ease-out; }
+
+/* 学习面板和学习中心共用假名、词卡、朗读与自评。 */
+.ev-prompt, .ev-answer-key + p, .ev-disclosure p { line-break: strict; }
+:is(.ev-panel, .hub) :is(p, h1, .ev-keywords):has(ruby) { line-height: 2.18; }
+:is(.ev-panel, .hub) .ev-keyword {
+  display: inline;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+  text-decoration: underline dotted color-mix(in srgb, var(--cool) 72%, transparent);
+  text-underline-offset: .24em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.ev-panel, .hub) .ev-keyword:hover { color: var(--cool); }
+.ev-keyword rt { color: var(--cool); font-size: max(10px, .56em); font-weight: 500; letter-spacing: .025em; }
+.ev-keywords {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 13px;
+  row-gap: 4px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--body);
+}
+.ev-keywords > span { font-size: 12px; color: var(--muted); }
+.ev-term-dialog {
+  margin: auto;
+  color: var(--text);
+  background: var(--header);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 0;
+  width: min(450px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  overflow-wrap: anywhere;
+}
+.ev-term-dialog::backdrop { background: #02091099; }
+.ev-term-dialog > div { padding: 22px; }
+.ev-term-dialog .ev-dismiss {
+  display: flex;
+  justify-content: center;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.ev-term-dialog .ev-dismiss:hover { color: var(--text); background: var(--hover); }
+.ev-term-dialog .ev-word-head { padding-right: 24px; }
+.ev-word-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.ev-word-head > div > span { color: var(--cool); font-size: 14px; }
+.ev-word-head > div h2 { display: block; font-weight: 600; font-size: 23px; margin: 0; }
+.ev-gloss { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin-top: 7px; font-size: 15px; }
+.ev-gloss span { font-size: 14px; color: var(--muted); }
+.ev-word-actions, .ev-diagnosis > div, .ev-expression-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.ev-word-actions { margin: 16px 0 18px; }
+.ev-diagnosis { margin-top: 17px; border-top: var(--stroke); padding-top: 12px; }
+.ev-diagnosis h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 9px;
+  font-size: 14px;
+}
+.ev-diagnosis h2 span { color: var(--muted); font-size: 12px; font-weight: 400; }
+:is(.ev-diagnosis, .ev-word-actions) button {
+  min-height: 33px;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  color: var(--body);
+  gap: 5px;
+}
+:is(.ev-diagnosis, .ev-word-actions) button:hover:enabled { background: var(--hover); }
+:is(.ev-diagnosis, .ev-word-actions) button[aria-pressed="true"] {
+  color: var(--cool);
+  background: color-mix(in srgb, var(--cool) 10%, transparent);
+  border-color: color-mix(in srgb, var(--cool) 55%, transparent);
+}
+:is(.ev-diagnosis, .ev-word-actions) button svg { width: 15px; height: 15px; }
+.ev-word p[lang="ja"] { font-size: 16px; line-height: 1.8; }
+.ev-example {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 9px;
+  border-left: 2px solid var(--cool);
+  background: var(--well);
+}
+.ev-example p + p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.ev-expression-actions .ev-mark {
+  flex: 1 0 auto;
+  width: auto;
+  max-width: 100%;
+  padding: 6px 9px;
+  gap: 5px;
+  font-size: 14px;
+}
+.ev-speech { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ev-speech button {
+  gap: 5px;
+  font: 500 13px var(--ui);
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--cool);
+}
+.ev-speech button:hover:enabled { background: var(--hover); }
+.ev-speech button[aria-pressed="true"] { color: var(--accent); }
+.ev-speech button svg { width: 15px; height: 15px; }
+.ev-speech [role="alert"] { color: var(--warning); font: 13px/1.5 var(--ui); }
+
+/* 有表格的短题尽量在一屏内保留假名和四个选项，长题继续按原文滚动。 */
+.ev-panel .ev-quiz:has(.ev-query table) { padding-block: 12px; }
+.ev-quiz:has(.ev-query table) .ev-meta { margin-bottom: 3px; }
+.ev-quiz:has(.ev-query table) .ev-prompt { margin-block: 4px 8px; }
+.ev-quiz:has(.ev-query table) .ev-instructions { margin-block: 5px; }
+.ev-quiz:has(.ev-query table) .ev-keywords { margin-top: 7px; }

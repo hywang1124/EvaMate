@@ -45,6 +45,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     };
     let menu = MenuBuilder::new(app)
         .item(&item("quiz", "来一题")?)
+        .item(&item("dashboard", "学习中心")?)
         .item(&item("review", "待复习")?)
         .separator()
         .item(&controls.sleep)
@@ -76,6 +77,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                     }
                 }
                 "settings" => Intent::Settings,
+                "dashboard" => Intent::Dashboard,
                 "resetPosition" => Intent::ResetPosition,
                 "quiz" => Intent::Quiz,
                 "review" => Intent::Review,

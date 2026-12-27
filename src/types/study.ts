@@ -1,3 +1,5 @@
+import type { Mode, Origin, Reason } from './learning'
+
 // 与 Rust 线协议一致，未答题的快照不携带答案。
 export interface Settings {
   size: 160 | 220 | 280
@@ -17,6 +19,9 @@ export interface PetStatus {
 
 export interface Question {
   id: string
+  category?: string
+  difficulty?: number
+  termIds?: string[]
   knowledge: string
   source: string
   title: string
@@ -28,6 +33,8 @@ export interface Question {
 }
 
 export interface Answer {
+  sessionId?: string
+  reasons?: Reason[]
   optionId: string
   correct: boolean
   correctOptionId: string
@@ -38,17 +45,20 @@ export interface Answer {
   reviewPromptJa: string
   terms: { ja: string; sql: string; zh: string }[]
   referenceJa: string
+  referenceZh?: string
   expressionMarked: boolean
 }
 
 export interface Snapshot {
   records: ReviewRecord[]
   question: Question
-  session: { sessionId: string; answer: Answer | null } | null
+  session: { sessionId: string; answer: Answer | null; origin?: Origin } | null
   review: {
     pending: boolean
     incorrect: boolean
     expression: boolean
+    expressionMasteredAt?: number | null
+    knowledgeMasteredAt?: number | null
     masteredAt: number | null
   }
   stats: {
@@ -67,6 +77,10 @@ export interface ReviewRecord {
 
 export type Action =
   | { type: 'begin' }
+  | { type: 'studyNext'; mode: Mode; category?: string | null }
+  | { type: 'pick'; questionId: string }
+  | { type: 'diagnose'; sessionId: string; reasons: Reason[] }
+  | { type: 'setExpression' | 'setKnowledge'; questionId: string; mastered: boolean }
   | { type: 'challenge'; questionId: string }
   | { type: 'flagExpression'; questionId: string }
   | { type: 'submit'; sessionId: string; optionId: string }

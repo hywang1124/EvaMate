@@ -53,7 +53,7 @@ export default function Surface() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.repeat) close()
+      if (event.key === 'Escape' && !event.repeat && !event.defaultPrevented) close()
     }
     window.addEventListener('keydown', onKey)
     const subscription = listen('view-changed', refresh)

@@ -1,0 +1,81 @@
+.hub-settings fieldset { min-width: 0; border: 0; margin-top: 18px; }
+.hub-settings fieldset > h2:first-child { margin-top: 0; }
+.hub-settings fieldset > h2 { margin-block: 22px 10px; }
+.hub-settings :is(h2, h3) + p { margin-top: 5px; }
+.hub-field, .hub-field-actions, .hub-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.hub-field {
+  min-height: 61px;
+  padding-block: 11px;
+  border-top: var(--stroke);
+}
+.hub-field-actions { justify-content: flex-end; margin-left: auto; max-width: 100%; gap: 8px; }
+.hub-field small { display: block; margin-top: 2px; }
+.hub-field input[type="number"] { width: 84px; }
+.hub-field input[type="text"] { width: clamp(260px, 32vw, 410px); }
+.hub-field input[type="range"] { padding: 0; accent-color: var(--accent); }
+.hub-field input[type="range"] + output { min-width: 2em; }
+.hub-field [role="switch"] { padding: 5px 0 5px 5px; border-radius: 6px; }
+.hub-field [role="switch"]:hover:enabled .ev-track { box-shadow: 0 0 0 2px var(--muted); }
+.hub-field [aria-checked="true"] .ev-track { background: var(--cool); }
+.hub-field [aria-checked="true"] .ev-track::after { transform: translateX(16px); background: var(--well); }
+.hub-save {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0;
+  margin-top: 7px;
+  background: var(--surface);
+  border-top: var(--stroke);
+  font-size: 13px;
+  color: var(--muted);
+  z-index: 1;
+}
+.hub-save span { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.hub-save span svg { color: var(--cool); }
+.hub-save .hub-primary { font-size: 14px; }
+.hub-settings .hub-inline { border-top: var(--stroke); padding-top: 17px; }
+.hub-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 19px; }
+.hub-themes button {
+  min-height: 72px;
+  padding: 14px;
+  gap: 12px;
+  text-align: left;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  background: var(--tile);
+}
+.hub-themes button:hover:enabled { background: var(--hover); }
+.hub-themes button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tone);
+  border-color: var(--accent);
+}
+.hub-themes button svg:first-child {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  color: #ff815f;
+  background: #121923;
+  border-radius: 8px;
+}
+.hub-themes button[data-theme="night"] svg:first-child { color: #adc0ec; background: #192132; }
+.hub-themes button svg + svg { margin-left: auto; }
+.hub-about h3 { margin-top: 22px; }
+.hub-about p { max-width: 60em; }
+.hub-about button { margin-top: 18px; }
+.hub-about small { margin-left: 8px; }
+.hub [role="alert"] { color: var(--warning); }
+.hub .hub-notice {
+  padding: 12px 16px;
+  margin: 14px 0;
+  border-radius: 7px;
+  background: var(--header);
+  color: var(--body);
+  font-size: 13px;
+  border-left: 3px solid var(--cool);
+}

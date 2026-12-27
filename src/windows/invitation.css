@@ -1,0 +1,16 @@
+.ev-invitation {
+  height: 100%; padding: 12px 15px; position: relative; overflow: auto;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; font-size: 14px;
+}
+.ev-invitation :is(div,footer,button) { display: flex; align-items: center; gap: 7px; }
+.ev-invitation div { font-size: 12px; color: var(--cool); }
+.ev-invitation p { font-size: 16px; font-weight: 600; margin: 7px 0 11px; }
+.ev-invitation svg { width: 15px; height: 15px; }
+.ev-invitation button { padding: 6px 12px; border-radius: 6px; }
+.ev-invitation .dismiss { position: absolute; right: 6px; top: 5px; color: var(--muted); padding: 8px; }
+.ev-invitation footer { justify-content: flex-end; }
+.ev-invitation button:hover { background: var(--hover); }
+.ev-invitation footer button:last-child { background: var(--accent); color: var(--well); font-weight: 600; }
+.ev-invitation footer button:last-child:hover { filter: brightness(1.12); }
+.ev-invitation button:active { opacity: .78; }
+.ev-invitation button:disabled { opacity: .5; }

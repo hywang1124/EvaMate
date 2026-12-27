@@ -1,0 +1,175 @@
+.hub-search {
+  flex: 1 1 182px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+.hub-search > svg { position: absolute; left: 11px; color: var(--muted); }
+.hub-search input { padding-inline: 36px; width: 100%; }
+.hub-search button {
+  position: absolute;
+  right: 3px;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+}
+.hub-search button:hover { color: var(--text); }
+.hub-tools { margin-bottom: 16px; }
+.hub-tools .hub-select { font-size: 13px; }
+.hub-table-head, .hub .hub-table > button, .hub .hub-review-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  color: var(--body);
+}
+.hub-table-head, .hub .hub-table > button {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 50px 56px 72px 16px;
+}
+.hub-table-head { padding-block: 8px; background: var(--tile); border-radius: 6px; color: var(--muted); }
+.hub-table > button + button, .hub-review-row { border-top: var(--stroke); }
+.hub :is(.hub-table > button, .hub-review-row):hover:enabled { background: var(--tile); }
+.hub :is(.hub-table, .hub-review-row, .hub-word-list) strong {
+  display: block;
+  color: var(--text);
+  font-size: 16px;
+  text-wrap: pretty;
+}
+.hub :is(.hub-table, .hub-review-row, .hub-word-list) small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.hub .hub-review-row { grid-template-columns: minmax(0, 1fr) 98px 160px 16px; }
+.hub .hub-review-row div:first-child small:last-child:not(:nth-child(2)) { color: var(--cool); font-size: 12px; }
+.hub :is(.hub-table, .hub-review-row, .hub-word-list) svg { color: var(--muted); width: 15px; }
+.hub :is(.hub-table, .hub-review-row, .hub-word-list):hover > svg { color: var(--text); }
+.hub .hub-more { display: flex; margin: 16px auto; }
+.hub-review-detail { outline: none; }
+.hub-review > .hub-dictionary { margin-top: 18px; }
+.hub-dictionary-content {
+  display: grid;
+  grid-template-columns: minmax(205px, 36%) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 28px);
+  height: max(320px, calc(100vh - 246px));
+}
+.hub-review .hub-dictionary-content { height: max(320px, calc(100vh - 306px)); }
+.hub-word-list, .hub-definition { overflow-y: auto; overscroll-behavior: contain; }
+.hub-word-list { border-top: var(--stroke); }
+.hub-word-list button {
+  border-bottom: var(--stroke);
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  padding: 12px 15px;
+}
+.hub-word-list button:hover { background: var(--tile); }
+.hub-word-list button[aria-pressed="true"] {
+  background: var(--tone);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.hub-word-list button[aria-pressed="true"] :is(strong, svg) { color: var(--accent); }
+.hub-definition {
+  padding: clamp(16px, 2.4vw, 24px);
+  background: var(--header);
+  border: var(--stroke);
+  border-radius: 10px;
+}
+.hub-linked { margin-top: 22px; padding-top: 17px; border-top: var(--stroke); }
+.hub-linked h3 { margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+.hub-linked button { width: 100%; justify-content: space-between; text-align: left; font-size: 15px; padding: 8px 0; }
+.hub-linked svg { color: var(--cool); }
+.hub-linked button:hover:enabled { color: var(--cool); }
+
+/* 题干、作答、复习和词条沿用轻面板的阅读组件。 */
+.hub .hub-practice-head { justify-content: space-between; }
+.hub-practice-head > div { display: flex; align-items: baseline; gap: 10px; font-weight: 600; }
+.hub .hub-practice-foot {
+  justify-content: flex-end;
+  gap: 10px;
+  background: var(--header);
+  border-top: var(--stroke);
+  border-bottom: 0;
+}
+.hub-practice-foot button:first-child:nth-last-child(3) { margin-right: auto; }
+.hub-reading { max-width: 1140px; }
+.hub-quiz, .hub-expression { max-width: 780px; margin-inline: auto; }
+.hub :is(.hub-quiz, .hub-expression, .hub-answer-main) { font-size: 15px; }
+.hub :is(.hub-quiz, .hub-expression, .hub-answer-main) p { font-size: 16px; }
+.hub .ev-meta { justify-content: flex-start; gap: 10px; }
+.hub .ev-meta span:last-child { margin-left: auto; }
+.hub .ev-options { grid-auto-rows: minmax(49px, auto); gap: 9px; }
+.hub .ev-options button { font-weight: 400; text-align: left; gap: 12px; }
+.hub .ev-disclosure summary { display: flex; font-size: 14px; }
+.hub .ev-disclosure > p { font-size: 15px; }
+.hub .ev-terms { margin-block: 10px 5px; }
+.hub .ev-terms div {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 7px;
+}
+.hub .ev-keywords { margin-top: 7px; }
+.hub .ev-diagnosis { margin-top: 12px; padding-top: 9px; }
+.hub .ev-expression { margin-top: 10px; padding-top: 10px; }
+.hub .ev-expression .ev-mark { margin-top: 8px; }
+.hub .ev-expression h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hub .hub-expression > section { margin-top: 22px; padding-top: 18px; border-top: var(--stroke); }
+.hub-expression h2 { display: flex; gap: 8px; align-items: center; }
+.hub-expression h2 svg { color: var(--cool); }
+.hub-expression > section > p { font-weight: 600; }
+.hub-expression .ev-disclosure, .hub-expression .hub-inline { margin-top: 18px; }
+.hub-answer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 29%); gap: clamp(16px, 2.6vw, 32px); }
+.hub-answer .ev-answer-key { background: var(--header); }
+.hub-answer :is(.ev-pass, .ev-miss) { flex-wrap: wrap; }
+.hub-answer :is(.ev-pass, .ev-miss) h2 { font-size: 20px; }
+.hub-answer-main > .ev-disclosure:last-child { border-top: var(--stroke); padding-top: 9px; margin-top: 19px; }
+.hub-answer aside {
+  align-self: start;
+  padding: 18px;
+  border: var(--stroke);
+  background: var(--header);
+  border-radius: 10px;
+}
+.hub-answer aside h3 { font-size: 17px; }
+.hub-answer aside dl { font-size: 13px; margin-block: 12px 14px; }
+.hub-answer aside dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 9px; padding-block: 4px; }
+.hub-answer aside dt { color: var(--muted); }
+.hub-answer aside dd { margin-left: auto; }
+.hub-answer aside small { display: block; font-size: 12px; margin-top: 6px; }
+.hub-answer aside .hub-alt { width: 100%; }
+.hub-due { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 0; border-block: var(--stroke); }
+.hub-due svg { color: var(--cool); width: 20px; height: 20px; }
+.hub-due b { color: var(--cool); font-size: 13px; }
+.hub-due span { display: block; font-size: 16px; margin-top: 2px; }
+@media (max-width: 920px) {
+  .hub-table-head, .hub .hub-table > button {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 40px 48px 64px 16px;
+  }
+  .hub-answer aside { padding: 15px; }
+}
+@media (max-width: 730px) {
+  .hub-answer { grid-template-columns: minmax(0, 1fr); }
+  .hub-table-head { display: none; }
+  .hub .hub-table > button, .hub .hub-review-row {
+    grid-template-columns: repeat(3, minmax(0, auto)) 18px;
+    gap: 5px;
+    padding: 12px 3px;
+  }
+  .hub .hub-table > button > div, .hub .hub-review-row > div:first-child { grid-column: 1 / 4; }
+  .hub .hub-table > button > span:nth-child(2) { grid-column: 1 / 4; }
+  .hub .hub-table > button svg, .hub .hub-review-row svg { grid-column: 4; grid-row: 1 / span 2; }
+  .hub .hub-review-row div:nth-child(3) { grid-column: 2 / 4; }
+  .hub-dictionary-content, .hub-review .hub-dictionary-content {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 185px auto;
+  }
+}

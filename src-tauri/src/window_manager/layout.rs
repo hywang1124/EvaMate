@@ -28,8 +28,8 @@ impl Bounds {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct WorkArea {
-    pos: Point,
-    size: Size,
+    pub(super) pos: Point,
+    pub(super) size: Size,
     scale: f64,
 }
 
@@ -52,11 +52,11 @@ fn fit(origin: i32, extent: u32, size: u32, desired: i32) -> i32 {
 }
 
 impl WorkArea {
-    fn px(self, logical: f64) -> u32 {
+    pub(super) fn px(self, logical: f64) -> u32 {
         (logical * self.scale).round() as u32
     }
 
-    fn contains(self, point: Point) -> bool {
+    pub(super) fn contains(self, point: Point) -> bool {
         (self.pos.x..self.pos.x.saturating_add_unsigned(self.size.width)).contains(&point.x)
             && (self.pos.y..self.pos.y.saturating_add_unsigned(self.size.height)).contains(&point.y)
     }
@@ -83,7 +83,7 @@ impl WorkArea {
     }
 
     pub fn panel_size(self, menu: bool) -> Size {
-        let (w, h) = if menu { (248., 344.) } else { (480., 660.) };
+        let (w, h) = if menu { (248., 388.) } else { (480., 660.) };
         Size::new(
             self.px(w).min(self.size.width).max(1),
             self.px(h)

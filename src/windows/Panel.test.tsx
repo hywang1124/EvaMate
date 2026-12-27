@@ -204,6 +204,33 @@ describe('desktop menu and study panel', () => {
     expect(props.act.mock.calls).toEqual([[{ type: 'master', questionId: question.id }]])
   })
 
+  it('keeps technical mastery separate from expression practice in the current data model', () => {
+    const props = panel({ ...answer, sessionId: 'current', reasons: ['expression'] })
+    const review = { ...props.snapshot.review, pending: true, expression: true,
+      knowledgeMasteredAt: null, expressionMasteredAt: null }
+    const record = { question, answer: props.snapshot.session!.answer!, review, stats: props.snapshot.stats }
+    props.snapshot.records = [record]
+    const { rerender } = render(<Panel {...props} page="review" />)
+    fireEvent.click(screen.getByText(question.title))
+    fireEvent.click(screen.getByRole('button', { name: '标记技术已掌握' }))
+    expect(props.act).toHaveBeenLastCalledWith({ type: 'setKnowledge', questionId: question.id, mastered: true })
+    props.snapshot.records = [{ ...record, review: { ...review, knowledgeMasteredAt: answer.answeredAt } }]
+    rerender(<Panel {...props} page="review" />)
+    expect(screen.getByText('技术已掌握')).toBeTruthy()
+    expect(screen.getByText('表达待练')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '标记技术已掌握' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '已能说明' }))
+    expect(props.act).toHaveBeenLastCalledWith({ type: 'setExpression', questionId: question.id, mastered: true })
+    props.snapshot.review = {
+      ...review, pending: false, expression: false, knowledgeMasteredAt: answer.answeredAt,
+      expressionMasteredAt: answer.answeredAt,
+    }
+    rerender(<Panel {...props} />)
+    expect((screen.getByRole('button', { name: '已能说明' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '技术会，日语还说不清' }))
+    expect(props.act).toHaveBeenLastCalledWith({ type: 'setExpression', questionId: question.id, mastered: false })
+  })
+
   it('filters history by current reason and lets a correct answer return to expression practice', () => {
     const props = panel(answer)
     const first: ReviewRecord = {

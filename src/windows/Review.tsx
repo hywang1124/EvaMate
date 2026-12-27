@@ -2,6 +2,9 @@ import { ArrowLeft, ArrowRight, BookMarked, Check, ChevronRight, CircleCheck, Ro
 import { useRef, useState } from 'react'
 import { Explanation, Prompt } from '../components/StudyContent'
 import { moveButtonFocus } from '../components/focusButtons'
+import { Reading } from '../components/Reading'
+import { knowledgeDone } from '../components/Diagnosis'
+import { setPanelTerm, useDesktop } from '../core/desktop'
 import type { Action, ReviewRecord, Snapshot } from '../types/study'
 
 interface ReviewProps {
@@ -21,15 +24,15 @@ const filters = [
   },
   {
     title: '答错', empty: '暂无待复习的错题', match: (r: ReviewRecord) => r.review.incorrect,
-    hint: '答错的题会保留在这里，直到你标记已掌握。',
+    hint: '到期复习答对或手动标记技术已掌握后，错题会移出这里。',
   },
   {
     title: '表达待练', empty: '暂无待练的表达', match: (r: ReviewRecord) => r.review.expression,
     hint: '答对了也可以标记日语表达待练。',
   },
   {
-    title: '已掌握', empty: '暂无已掌握的题', match: (r: ReviewRecord) => r.review.masteredAt !== null,
-    hint: '手动标记已掌握后，历史记录会保留在这里。',
+    title: '已掌握', empty: '暂无已掌握的题', match: (r: ReviewRecord) => knowledgeDone(r.review),
+    hint: '完成间隔复习或手动标记技术已掌握后，可以在这里回看。',
   },
   {
     title: '历史', empty: '暂无作答记录', match: () => true,
@@ -42,7 +45,8 @@ function Reasons({ review }: { review: Snapshot['review'] }) {
     <div className="ev-reasons">
       {review.incorrect && <span>错题</span>}
       {review.expression && <span>表达待练</span>}
-      {review.masteredAt !== null && <span className="ev-mastered"><Check />已掌握</span>}
+      {knowledgeDone(review) && <span className="ev-mastered"><Check />{review.knowledgeMasteredAt != null ? '技术已掌握' : '已掌握'}</span>}
+      {review.expressionMasteredAt != null && <span className="ev-mastered"><Check />已能说明</span>}
     </div>
   )
 }
@@ -63,8 +67,11 @@ function Detail({ record, back, busy, act }: Omit<ReviewProps, 'records'> & {
 }) {
   const { question, answer, review } = record
   const questionId = question.id
+  const prefs = useDesktop(state => state.view?.prefs)
+  const terms = useDesktop(state => state.view?.terms)
   return (
-    <>
+    <Reading furigana={!!prefs?.furigana} busy={busy} save={setPanelTerm}
+      terms={terms?.filter(term => question.termIds?.includes(term.id)) ?? []}>
       <div className="ev-scroll ev-detail">
         <div className="ev-detail-nav">
           <button type="button" onClick={back}><ArrowLeft />返回列表</button>
@@ -72,14 +79,17 @@ function Detail({ record, back, busy, act }: Omit<ReviewProps, 'records'> & {
         </div>
         <Prompt question={question} />
         <Stats record={record} />
-        <Explanation inReview question={question} answer={answer}
+        <Explanation inReview question={question} answer={answer} act={act}
           busy={busy} pendingExpression={review.expression}
+          masteredExpression={review.expressionMasteredAt != null}
           mark={() => act({ type: 'flagExpression', questionId })} />
       </div>
       <footer>
-        {review.masteredAt === null && (
-          <button type="button" disabled={busy} onClick={() => act({ type: 'master', questionId })}>
-            <Check />标记已掌握
+        {!knowledgeDone(review) && (
+          <button type="button" disabled={busy} onClick={() => act(review.knowledgeMasteredAt === undefined
+            ? { type: 'master', questionId }
+            : { type: 'setKnowledge', questionId, mastered: true })}>
+            <Check />{review.knowledgeMasteredAt === undefined ? '标记已掌握' : '标记技术已掌握'}
           </button>
         )}
         <button type="button" className="ev-primary" disabled={busy}
@@ -87,7 +97,7 @@ function Detail({ record, back, busy, act }: Omit<ReviewProps, 'records'> & {
           <RotateCcw />重新挑战
         </button>
       </footer>
-    </>
+    </Reading>
   )
 }
 

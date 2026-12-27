@@ -3,15 +3,16 @@ use tauri::{
     AppHandle, Manager, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
+pub mod dashboard;
 mod layout;
 use layout::{Bounds, Point, Size, WorkArea};
 
 fn build(app: &AppHandle, label: &str, width: f64, height: f64) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
-        .title(if label == "pet" {
-            "EvaMate"
-        } else {
-            "EvaMate · 学习"
+        .title(match label {
+            "pet" => "EvaMate",
+            "invite" => "EvaMate · 学习邀请",
+            _ => "EvaMate · 学习",
         })
         .inner_size(width, height)
         .transparent(true)
@@ -178,7 +179,7 @@ fn create_panel(app: &AppHandle) -> tauri::Result<()> {
     if app.get_webview_window("panel").is_some() {
         return Ok(());
     }
-    let panel = build(app, "panel", 248.0, 344.0)?;
+    let panel = build(app, "panel", 248.0, 388.0)?;
     let handle = app.clone();
     panel.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event {
@@ -245,6 +246,9 @@ fn constrain(window: &WebviewWindow) -> tauri::Result<()> {
 
 #[cfg(target_os = "windows")]
 pub fn display_changed(app: &AppHandle, rearrange: bool) -> tauri::Result<()> {
+    if rearrange {
+        dashboard::constrain(app)?;
+    }
     let pet = find(app, "pet")?;
     constrain(&pet)?;
     if let Some(panel) = app.get_webview_window("panel") {
@@ -297,4 +301,16 @@ pub fn present(app: &AppHandle, page: Page) -> tauri::Result<()> {
         panel.set_focus()?;
     }
     Ok(())
+}
+
+pub fn invitation(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    let pet = find(app, "pet")?;
+    let area = work_area(&pet)?;
+    let popup = build(app, "invite", 306.0, 130.0)?;
+    let size = Size::new(
+        area.px(306.).min(area.size.width),
+        area.px(130.).min(area.size.height),
+    );
+    place(&popup, area.adjacent(current(&pet)?, size))?;
+    Ok(popup)
 }

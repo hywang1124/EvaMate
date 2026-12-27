@@ -1,5 +1,5 @@
 import {
-  ArrowUpRight, BookMarked, EyeOff, LocateFixed, Moon, Power, Settings2, SquareTerminal, Sun,
+  ArrowUpRight, BookMarked, EyeOff, LayoutDashboard, LocateFixed, Moon, Power, Settings2, SquareTerminal, Sun,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Brand } from '../components/Brand'
@@ -8,7 +8,7 @@ import './panel.css'
 
 interface MenuProps {
   sleeping?: boolean
-  select: (item: 'quiz' | 'review' | 'sleep' | 'wake' | 'settings' | 'resetPosition' | 'hide' | 'exit') => void
+  select: (item: 'quiz' | 'dashboard' | 'review' | 'sleep' | 'wake' | 'settings' | 'resetPosition' | 'hide' | 'exit') => void
 }
 
 export default function Menu({ select, sleeping = false }: MenuProps) {
@@ -29,6 +29,9 @@ export default function Menu({ select, sleeping = false }: MenuProps) {
       </div>
       <button type="button" onClick={() => select('quiz')}>
         <SquareTerminal />来一题<ArrowUpRight className="ev-menu-launch" />
+      </button>
+      <button type="button" onClick={() => select('dashboard')}>
+        <LayoutDashboard />学习中心
       </button>
       <button type="button" onClick={() => select('review')}>
         <BookMarked />待复习
