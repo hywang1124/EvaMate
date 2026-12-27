@@ -1,0 +1,42 @@
+{
+  "id": "sql.window.tie-break",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "数据库与 SQL",
+  "difficulty": 2,
+  "knowledgePoints": ["行番号と整列順", "ROW_NUMBER", "PARTITION BY"],
+  "termIds": ["descending", "priority", "ascending"],
+  "title": "端末ごとの最新記録",
+  "prompt": "SQLite で端末ごとに測定記録を 1 件選ぶ。時刻 t が同じ場合の優先順位にも注意すること。出力される記録番号 id を、端末 A、B の順に並べたものはどれか。",
+  "rows": [],
+  "sql": "WITH logs(device,t,id) AS (VALUES\n  ('A',8,5), ('A',9,2), ('A',9,4),\n  ('B',7,6), ('B',8,3)),\nranked AS (\n  SELECT device,id,ROW_NUMBER() OVER (\n    PARTITION BY device\n    ORDER BY t DESC, id ASC) AS rn\n  FROM logs)\nSELECT id FROM ranked WHERE rn = 1\nORDER BY device;",
+  "options": [
+    {"id": "low", "text": "2、3"},
+    {"id": "high", "text": "4、3"},
+    {"id": "old", "text": "5、6"},
+    {"id": "both", "text": "2、4、3"}
+  ],
+  "correctOptionIds": ["low"],
+  "hintZh": "先按设备拆成两组。排序的第二个字段只在第一个字段相同时比较。",
+  "explanationJa": "各端末で時刻の降順に並べ、同時刻なら id の昇順に並べます。A では時刻 9 のうち 2 が先頭で、B では時刻 8 の 3 が先頭です。行番号 1 は端末ごとに一つです。",
+  "explanationZh": "窗口函数在每个设备分区内独立编号。A 的候选是 2 和 4，按编号升序取 2。B 只看最新时间就能确定为 3。最外层 ORDER BY 控制两个结果的输出顺序，不改变分区内编号。",
+  "misconceptionZh": "时间倒序不会自动让第二排序键也倒序。ROW_NUMBER 逐行给出不同序号，不会让并列时间都取 1。",
+  "terms": [
+    {"ja": "同時刻なら番号の小さい方を優先する", "sql": "break ties by lower ID", "zh": "同一时刻优先编号小的记录"}
+  ],
+  "reviewPromptJa": "同時刻のデータをどう扱うか、レビューで確認してください。",
+  "referenceJa": "同じ時刻の記録が複数あるときは、番号が小さい方を採用しています。再送分を優先する必要がないか、仕様を確認させてください。",
+  "referenceZh": "当前同一时间选编号更小的记录。想再确认规格是否要求优先采用重发的记录。",
+  "references": ["https://www.sqlite.org/windowfunctions.html"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-007",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "os.shared.lost-update",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "操作系统与计算机基础",
+  "difficulty": 2,
+  "knowledgePoints": ["共有データの更新", "読取りと書込み"],
+  "termIds": ["shared-variable", "mutual-exclusion", "overwrite"],
+  "title": "加算結果の食い違い",
+  "prompt": "共有変数 x の初期値は 8。A は 2、B は 3 を加える。読取りと書込みはそれぞれ不可分だが、一連の操作には排他制御がない。下記の順序で実行した場合の最終値と、各処理が読取りから書込みまで同じロックを保持した場合の最終値はどれか。",
+  "rows": [],
+  "sql": "1. A: a ← x\n2. B: b ← x\n3. B: x ← b + 3\n4. A: x ← a + 2",
+  "options": [
+    {"id": "last", "text": "10、13"},
+    {"id": "first", "text": "11、13"},
+    {"id": "sum", "text": "13、13"},
+    {"id": "same", "text": "10、10"}
+  ],
+  "correctOptionIds": ["last"],
+  "hintZh": "跟踪两个局部副本的值。当前线程写回时，不会重新读取共享变量。",
+  "explanationJa": "A と B はどちらも 8 を読みます。B が 11 を書いた後、A が 10 で上書きします。共通のロックで読取りから書込みまでを保護すれば、後の処理が先の結果を読むので、どちらが先でも 13 です。",
+  "explanationZh": "第 3 步共享值变为 11，但 A 保存的局部值仍是 8，第 4 步写回 10。若整段受同一把锁保护，执行顺序只可能是先加 2 再加 3，或反过来，最终都为 13。",
+  "misconceptionZh": "读操作和写操作分别不可分，不代表“读、改、写”三步作为整体也不可分。只把最后的赋值上锁仍可能丢失更新。",
+  "terms": [
+    {"ja": "更新が失われる", "sql": "lose an update", "zh": "一次更新被后续操作抵消"}
+  ],
+  "reviewPromptJa": "集計値が小さくなる原因と修正案を伝えてください。",
+  "referenceJa": "二つの処理が同じ値を読んで、片方の加算結果を上書きしています。読み取ってから書き戻すまでを同じロックで保護しましょう。",
+  "referenceZh": "两个处理读到了同一个初值，其中一次累加结果被覆盖。建议用同一把锁保护从读取到写回的全过程。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设交错顺序及两种串行顺序执行。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "OS-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "security.access.tenant",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "信息安全基础",
+  "difficulty": 2,
+  "knowledgePoints": ["アクセス制御の判定時点", "認証と認可"],
+  "termIds": ["access", "authentication", "authorization"],
+  "title": "担当を外れた後の更新",
+  "prompt": "案件の編集は現在の担当者だけに許可する。利用者が編集画面を開いた後、担当変更が確定し、その後に保存操作を行った。認証は引き続き有効である。保存時のアクセス制御として要件に合う方法はどれか。",
+  "rows": [],
+  "sql": "画面表示時  担当者 A\n保存時      担当者 B\n保存要求者  A",
+  "options": [
+    {"id": "identity", "text": "認証済みであることだけを確認して保存する"},
+    {"id": "entry", "text": "画面を開いた時点の担当者と一致するので保存する"},
+    {"id": "current", "text": "サーバーで更新対象の現在の担当者と保存要求者を照合し、A の保存を認めない"},
+    {"id": "disable", "text": "次の画面表示で編集ボタンを無効にし、今回の保存は認める"}
+  ],
+  "correctOptionIds": ["current"],
+  "hintZh": "身份仍有效。需要判断的是这一时刻能否对指定案件执行写入操作。",
+  "explanationJa": "認証で確認できるのは利用者が誰かです。案件を更新できるかどうかは認可の問題です。担当変更が既に確定しているので、サーバー側で現在の割当てを確認し、A の更新を拒否します。",
+  "explanationZh": "打开页面时有权限，不代表提交时仍有。保存应针对当前操作人、操作类型和目标案件进行授权判断，并让判断与实际写入保持一致。前端禁用按钮有助于提示用户，但不能独自承担访问控制。",
+  "misconceptionZh": "成功认证解决身份问题，不会冻结随后变化的业务权限。也不应把一次编辑页面加载视为持续授权。",
+  "terms": [
+    {"ja": "更新時に照合する", "sql": "check at update time", "zh": "写入时再次核对"}
+  ],
+  "reviewPromptJa": "保存を拒否した理由を利用者に伝えてください。",
+  "referenceJa": "画面を開いた後に担当者が変更されたため、今回は保存できませんでした。最新の担当者を確認してから、変更内容の引継ぎをお願いします。",
+  "referenceZh": "页面打开后负责人已变更，本次无法保存。请确认当前负责人，并把修改内容交接过去。",
+  "references": ["https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SEC-004",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

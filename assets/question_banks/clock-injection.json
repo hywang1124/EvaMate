@@ -1,0 +1,42 @@
+{
+  "id": "test.clock.dependency",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "软件工程与测试",
+  "difficulty": 2,
+  "knowledgePoints": ["外部依存の切り分け", "時刻境界", "テスト容易性"],
+  "termIds": ["unit-test", "inject", "reproducibility", "boundary-value"],
+  "title": "日付が変わる瞬間の検証",
+  "prompt": "予約の有効期限は、指定したタイムゾーンで翌日の 0 時である。単体テストでその前後の境界値を毎回同じ条件で確認したい。ほかのテストや OS の時計に影響を与えず、実時間を待たずに、本番と同じ判定ロジックを通す方法はどれか。",
+  "rows": [],
+  "sql": "期限の直前 → 有効\n期限の時刻 → 無効",
+  "options": [
+    {"id": "inject", "text": "判定処理に時刻の取得元を渡し、テストでは返す時刻を指定する"},
+    {"id": "sleep", "text": "実行時刻から翌日までの待ち時間を計算し、その間だけ待機する"},
+    {"id": "override", "text": "テスト時だけ有効期限の判定結果を指定した値に置き換える"},
+    {"id": "global", "text": "全テストで共有する現在時刻の変数を、試験ごとに書き換える"}
+  ],
+  "correctOptionIds": ["inject"],
+  "hintZh": "区分替换“判定所用的输入”和直接替换“待验证的判定结果”。还要考虑同时运行的其他测试。",
+  "explanationJa": "時刻の取得元だけを差し替えれば、同じ判定処理に任意の時刻を渡せます。テストごとに時計を用意する依存性の注入で、並列実行時にも再現性を保てます。",
+  "explanationZh": "把时钟作为外部依赖，并显式传入业务时区。让每个测试实例分别返回截止前、恰好截止、截止后的时刻，验证同一份正式判断逻辑。等待真实跨日既慢又易变，改共享全局状态还会相互污染。",
+  "misconceptionZh": "替换判断返回值只能验证使用结果的一方，此处要验证的是判断本身。",
+  "terms": [
+    {"ja": "取得元を差し替える", "sql": "substitute the time source", "zh": "换掉时间来源"}
+  ],
+  "reviewPromptJa": "日付に依存するテストの改善案を説明してください。",
+  "referenceJa": "判定ロジックは共通にして、時計だけを外から渡せるようにします。これなら深夜まで待たずに、期限ちょうどの挙動も確認できます。",
+  "referenceZh": "保留同一套判定逻辑，只把时钟改为外部传入。这样无需等到深夜，也能验证恰好截止时的行为。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "题设隔离要求与相同时区业务边界。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "TEST-004",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

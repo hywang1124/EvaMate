@@ -1,0 +1,42 @@
+{
+  "id": "algorithm.prefix.half-open",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "算法与数据结构",
+  "difficulty": 2,
+  "knowledgePoints": ["累積和と区間和", "半開区間", "添字"],
+  "termIds": ["prefix-sum", "half-open", "array", "index"],
+  "title": "区間内の在庫変動",
+  "prompt": "配列 a の添字を 0 から数える。日ごとの在庫の増減を使って次の累積和 s を作った。半開区間 [2, 5) に含まれる増減の合計を、s を使って表した式と値の組合せはどれか。",
+  "rows": [],
+  "sql": "a = [4, -2, 7, 1, -3, 6]\ns[0] = 0\ns[i+1] = s[i] + a[i]  (0 ≤ i < 6)",
+  "options": [
+    {"id": "inclusive", "text": "s[6] − s[2] = 11"},
+    {"id": "range", "text": "s[5] − s[2] = 5"},
+    {"id": "left", "text": "s[5] − s[1] = 3"},
+    {"id": "right", "text": "s[4] − s[2] = 8"}
+  ],
+  "correctOptionIds": ["range"],
+  "hintZh": "s[i] 记录的是开头 i 个元素。先写出要保留的三个下标，再与前缀长度对应。",
+  "explanationJa": "s[5] は添字 0〜4 の合計、s[2] は 0 と 1 の合計です。引き算で添字 2、3、4 の分だけが残り、7 + 1 − 3 で 5 になります。",
+  "explanationZh": "前缀数组为 [0,4,2,9,10,7,13]。区间左闭右开，直接用 s[5] − s[2]，即 7 − 2。一次线性预处理后，每个区间只需两次读取和一次减法。",
+  "misconceptionZh": "右端点不包含 5 号元素。s 的下标表示取前多少个数，不是最后一个元素的下标。",
+  "terms": [
+    {"ja": "差を取る", "sql": "take the difference", "zh": "求两个前缀之差"}
+  ],
+  "reviewPromptJa": "大量の期間指定にどう対応しますか。",
+  "referenceJa": "日ごとの増減が変わらない間は、累積和を一度作っておきましょう。期間を変えても両端の差を取るだけで済みます。",
+  "referenceZh": "日变动数据不变时，先算一次前缀和。以后改变区间，只需取两端前缀的差。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按递推式生成前缀和，枚举全部合法半开区间。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "ALG-006",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

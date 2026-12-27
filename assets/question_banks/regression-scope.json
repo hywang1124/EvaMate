@@ -1,0 +1,42 @@
+{
+  "id": "test.regression.callers",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "软件工程与测试",
+  "difficulty": 2,
+  "knowledgePoints": ["保守時のテスト設計", "変更箇所と呼出し元"],
+  "termIds": ["regression", "impact", "expected", "defect"],
+  "title": "金額表示の修正を確認する",
+  "prompt": "請求画面の不具合を直すため、請求画面と返金画面だけが使う共通の丸め処理を変更した。以前から返金画面は仕様どおり動作していた。修正箇所の確認に加え、影響範囲を踏まえた回帰テストとして最も適切なのはどれか。",
+  "rows": [],
+  "sql": "変更前の仕様\n請求額  : 1 円未満を切り捨てる\n返金額  : 1 円未満を四捨五入する\n今回、仕様の変更はない。",
+  "options": [
+    {"id": "original", "text": "請求画面で元の不具合が直ったことだけを確かめる"},
+    {"id": "refund", "text": "返金画面でも、端数が 0.5 円の前後で仕様どおりの金額になるか調べる"},
+    {"id": "mirror", "text": "返金画面の期待値を変更後の共通処理で作り、表示と照合する"},
+    {"id": "unrelated", "text": "変更した処理を使わない会員検索の応答時間だけを測る"}
+  ],
+  "correctOptionIds": ["refund"],
+  "hintZh": "目标是发现本来正常的功能是否被本次修改破坏。预期值也应有独立依据。",
+  "explanationJa": "返金画面も同じ処理を使っており、丸め方だけが異なります。従来の仕様から期待値を用意して、修正によって返金額まで切り捨てられていないかを確認します。",
+  "explanationZh": "原缺陷修复确认关注账单页面。回归测试还要覆盖同一公共函数的其他调用方。退款 10.49、10.50、10.51 日元应分别得到 10、11、11。若无意中统一改为舍去小数，后两项就会暴露问题。",
+  "misconceptionZh": "用被修改的函数生成测试预期值，会让错误实现和错误预期相互印证。",
+  "terms": [
+    {"ja": "既存の動作を維持する", "sql": "preserve existing behavior", "zh": "维持原有行为"}
+  ],
+  "reviewPromptJa": "追加するテストとその理由を説明してください。",
+  "referenceJa": "返金側はこれまでどおり四捨五入する必要があります。共通処理の変更が波及していないか、端数が 0.5 円になる場合も確認しましょう。",
+  "referenceZh": "退款仍应按原规则四舍五入。为确认公共逻辑变动没有波及退款，也要覆盖尾数为 0.5 日元的情况。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "以分为单位的非负整数验证取整边界，避免二进制小数误差。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "TEST-006",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

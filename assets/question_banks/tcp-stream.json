@@ -6,6 +6,9 @@
   "section": "NETWORK",
   "questionType": "single_choice",
   "knowledgePoints": ["メッセージ境界","TCP","UDP"],
+  "category": "网络与 HTTP",
+  "difficulty": 2,
+  "termIds": ["receive", "buffer", "delimiter"],
   "title": "受信処理の切れ目",
   "prompt": "同じ TCP 接続で命令を2件続けて送る。各 send で4バイトの送信に成功した。受信側のバッファは8バイトで、通常の recv を使う。命令を正しく復元する処理はどれか。",
   "rows": [],
@@ -27,6 +30,8 @@
   ],
   "reviewPromptJa": "コードレビューでどう説明しますか。",
   "referenceJa": "一度の受信で命令がそろうとは限りません。4バイトずつ切り出し、残りは次の受信に持ち越しましょう。",
+  "referenceZh": "一次接收未必凑齐一条命令。每次取出完整的四个字节，余下部分留到下次。",
+  "references": ["https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2", "https://www.rfc-editor.org/rfc/rfc768.html"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

@@ -1,0 +1,42 @@
+{
+  "id": "architecture.replica.intersection",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "系统架构与分布式基础",
+  "difficulty": 3,
+  "knowledgePoints": ["複製データの読取り", "集合の共通部分"],
+  "termIds": ["replica", "ack", "consistency"],
+  "title": "書込みを確認したノードとの重なり",
+  "prompt": "同じデータの複製を 5 台に置く。書込みは異なる 3 台への反映を確認した時点で完了とする。直後に読み取る際、どのノードが先に応答しても、その 3 台のうち少なくとも 1 台から値を受け取りたい。必要な最小の応答数は幾つか。",
+  "rows": [],
+  "sql": "各ノードは 1 回だけ応答する。\n構成の変更やデータの消失はない。\nこの間にほかの書込みはない。",
+  "options": [
+    {"id": "one", "text": "1 台"},
+    {"id": "two", "text": "2 台"},
+    {"id": "all", "text": "5 台"},
+    {"id": "three", "text": "3 台"}
+  ],
+  "correctOptionIds": ["three"],
+  "hintZh": "假设尚未确认写入的节点全都先应答。要收到一次已确认方的响应，接下来还缺几个？",
+  "explanationJa": "反映を確認していないノードは最大 2 台です。その 2 台が先に応答しても、3 台目は必ず反映を確認したノードです。2 台だけでは重なりがない場合があります。",
+  "explanationZh": "写入确认集合有 3 个成员，补集最多有 2 个。读 3 台时，两集合大小之和超过 5，必有交集。这里保证的是“读到的候选中有已写节点”，仍需要版本判定，不能直接推导所有读操作都看到最新值。",
+  "misconceptionZh": "只等 2 台时，读写集合大小之和刚好是总数，仍可能互不相交。等待全部虽可行，但不满足最少这一条件。",
+  "terms": [
+    {"ja": "少なくとも一つは重なる", "sql": "overlap in at least one member", "zh": "至少有一个共同成员"}
+  ],
+  "reviewPromptJa": "応答数だけで整合性を判断できるか説明してください。",
+  "referenceJa": "3 台から受け取れば、書込みを確認したノードが必ず含まれます。ただし、整合性を保つには、返ってきた値のどれを採用するかも決める必要があります。",
+  "referenceZh": "取得三台的响应后一定包括一个确认过写入的节点。不过要保证一致性，还要明确多个返回值之间如何取舍。",
+  "references": ["https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html", "题设固定副本集合上的交集计算。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SYS-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

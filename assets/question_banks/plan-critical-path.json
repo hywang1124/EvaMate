@@ -1,0 +1,42 @@
+{
+  "id": "project.path.float",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "项目管理与 IT 实务",
+  "difficulty": 3,
+  "knowledgePoints": ["日程計画と余裕日数", "クリティカルパス", "作業の依存関係"],
+  "termIds": ["preceding", "duration", "critical"],
+  "title": "遅れが完了日に及ぼす影響",
+  "prompt": "各作業は、すべての先行作業の完了直後に開始できる。要員の制限はなく、並行して進めてよい。作業 B の所要日数が 2 日増え、そのほかは変わらない場合、計画時と変更後の全体の最短所要日数はそれぞれ何日か。",
+  "rows": [],
+  "sql": "作業  日数  先行作業\n A    2     なし\n B    5     A\n C    3     A\n D    1     B\n E    4     C\n F    2     D と E",
+  "options": [
+    {"id": "whole", "text": "11 日、13 日"},
+    {"id": "shift", "text": "11 日、12 日"},
+    {"id": "unchanged", "text": "11 日、11 日"},
+    {"id": "short", "text": "10 日、12 日"}
+  ],
+  "correctOptionIds": ["shift"],
+  "hintZh": "分别算出到达 D 和 E 末端的时间。F 要等两边都做完。修改 B 后，较慢的那条路线可能发生变化。",
+  "explanationJa": "A、B、D、F の経路は 10 日、A、C、E、F の経路は 11 日です。B が 2 日延びると前者が 12 日となり、クリティカルパスが入れ替わります。全体の延びは 1 日です。",
+  "explanationZh": "原先 B 所在路径短 1 天，能吸收 1 天的延期。延长 2 天后，D 的最早完成时间从第 8 天变为第 10 天，超过 E 的第 9 天。F 用时 2 天，总工期由 11 变为 12 天。",
+  "misconceptionZh": "不能因为 B 原来不在关键路径上就认为它始终不影响工期，也不能把 B 的全部延误直接加到原工期。",
+  "terms": [
+    {"ja": "余裕を使い切る", "sql": "use up the float", "zh": "耗尽可用时差"}
+  ],
+  "reviewPromptJa": "担当者に完了日の変更を説明してください。",
+  "referenceJa": "B には 1 日の余裕がありましたが、今回の延長は 2 日です。F の開始が 1 日遅れるため、完了予定も 1 日後ろにずれます。",
+  "referenceZh": "B 原有一天时差，本次延长两天。F 晚开始一天，因此预计完成日期也顺延一天。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "根据各节点所有前置工作的最晚完成时间递推。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "PM-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

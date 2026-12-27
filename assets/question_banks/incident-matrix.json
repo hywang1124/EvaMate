@@ -1,0 +1,42 @@
+{
+  "id": "practice.incident.scope",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "项目管理与 IT 实务",
+  "difficulty": 2,
+  "knowledgePoints": ["障害調査と報告", "観測事実と推測"],
+  "termIds": ["isolation", "repro-steps", "root-cause"],
+  "title": "切り分け結果の共有",
+  "prompt": "帳票の出力に失敗したため、切り分けを行った。同じ再現手順と入力で、画面と出力サービスの版だけを入れ替え、各組合せを 3 回ずつ試した。下の結果から、推測を事実として扱わずに報告できる内容はどれか。",
+  "rows": [],
+  "sql": "画面   出力サービス   3 回の結果\n旧版      旧版         全て成功\n旧版      新版         全て成功\n新版      旧版         全て失敗\n新版      新版         全て成功",
+  "options": [
+    {"id": "client", "text": "新版の画面には単独で発生する欠陥があると確定した"},
+    {"id": "service", "text": "旧版の出力サービスはどの画面からでも失敗する"},
+    {"id": "pair", "text": "今回の条件で失敗したのは新版の画面と旧版の出力サービスの組合せだけである"},
+    {"id": "future", "text": "出力サービスを新版にすれば、どの入力でも再発しないことを確認した"}
+  ],
+  "correctOptionIds": ["pair"],
+  "hintZh": "把四种组合各自发生的现象与根因推断分开。实验只使用了一组输入和步骤。",
+  "explanationJa": "失敗したのは、新版の画面と旧版の出力サービスを組み合わせた 3 回だけです。版の組合せが調査の手掛かりになりますが、どちらの実装に根本原因があるかは、まだ判断できません。",
+  "explanationZh": "共做 12 次试验，同一输入下只有一组组合的 3 次请求失败。新版界面配新版服务能成功，旧版服务配旧界面也能成功。下一步可比较两版之间的接口约定与实际交互，当前证据不足以把责任归到某一侧。",
+  "misconceptionZh": "重现现象与确认原因是两件事。一次输入集的全部成功，也不等于对任意输入都成立。",
+  "terms": [
+    {"ja": "条件を絞り込む", "sql": "narrow down the conditions", "zh": "缩小复现条件范围"}
+  ],
+  "reviewPromptJa": "調査の途中経過をチームに報告してください。",
+  "referenceJa": "現時点では、新版の画面から旧版の出力サービスを呼んだ場合にだけ再現しています。次に、両版の入出力仕様の差を確認します。",
+  "referenceZh": "目前只在新版界面调用旧版输出服务时复现。接下来核对两版输入输出规格的差异。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "题设中的四组对照试验，观察范围限定为当前输入和复现步骤。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "PM-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

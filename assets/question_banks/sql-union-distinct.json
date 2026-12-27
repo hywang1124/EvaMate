@@ -1,0 +1,42 @@
+{
+  "id": "sql.union.projection",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "数据库与 SQL",
+  "difficulty": 2,
+  "knowledgePoints": ["集合演算", "UNION", "UNION ALL"],
+  "termIds": ["union", "duplicate", "count"],
+  "title": "参加者リストの統合",
+  "prompt": "二つの会場の受付データを SQLite で統合する。同じ会員の受付記録が重複している場合もある。次の SQL の結果と、UNION を UNION ALL に変更した場合の結果は、それぞれ何件か。",
+  "rows": [],
+  "sql": "WITH east(id) AS (VALUES (4),(4),(7)),\n  west(id) AS (VALUES (7),(9)),\n  people AS (\n    SELECT id FROM east\n    UNION\n    SELECT id FROM west)\nSELECT COUNT(*) FROM people;",
+  "options": [
+    {"id": "between", "text": "4 件、5 件"},
+    {"id": "within", "text": "3 件、4 件"},
+    {"id": "set", "text": "3 件、5 件"},
+    {"id": "rows", "text": "5 件、5 件"}
+  ],
+  "correctOptionIds": ["set"],
+  "hintZh": "合并时只有会员 ID 一列。分别跟踪同一会场内的重复和跨会场的重复。",
+  "explanationJa": "UNION は両方の結果を合わせて重複を除きます。和集合に含まれる会員番号は 4、7、9 です。UNION ALL では元の行をそのまま残すので、件数は 3 と 2 の合計です。",
+  "explanationZh": "UNION 的去重范围是整个合并结果，在同一会场登记两次的 4 和跨会场登记的 7 都只计一次。UNION ALL 保留全部五条。若投影中增加会场列，两个 7 就不再是相同的行。",
+  "misconceptionZh": "不要把 UNION 当成只消除左右两边的交集。它还会消除任一侧内部的重复结果行。",
+  "terms": [
+    {"ja": "延べ人数と実人数", "sql": "attendance vs. unique attendees", "zh": "累计人次与实际人数"}
+  ],
+  "reviewPromptJa": "レポートの数値が合わない理由をどう伝えますか。",
+  "referenceJa": "延べ人数は 5 人ですが、重複を除くと 3 人です。参加者数を出すなら会員番号だけで集計しましょう。",
+  "referenceZh": "累计 5 人次，去重后是 3 人。若报表要的是实际参加人数，建议仅按会员编号汇总。",
+  "references": ["https://www.sqlite.org/lang_select.html#compound_select_statements"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-008",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

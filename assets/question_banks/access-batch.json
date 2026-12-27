@@ -1,0 +1,42 @@
+{
+  "id": "security.batch.privileges",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "信息安全基础",
+  "difficulty": 2,
+  "knowledgePoints": ["バッチ処理の権限設計", "最小権限"],
+  "termIds": ["least-privilege", "grant", "read-only"],
+  "title": "集計処理に与える権限",
+  "prompt": "夜間処理は、明細表から個人を特定できる列を除いた読み取り専用のビュー V を使い、集計表 S に新しい行を追加する。既存行の変更も読取りも不要である。ほかの権限は継承しない。必要な処理を満たし、余分な操作を許さない権限の付与はどれか。",
+  "rows": [],
+  "sql": "V の利用に明細表の直接参照権限は不要。\nS への追加には INSERT だけが必要。",
+  "options": [
+    {"id": "all", "text": "明細表と V に SELECT、S に INSERT"},
+    {"id": "change", "text": "V に SELECT、S に INSERT と UPDATE"},
+    {"id": "read", "text": "V と S に SELECT"},
+    {"id": "exact", "text": "V に SELECT、S に INSERT"}
+  ],
+  "correctOptionIds": ["exact"],
+  "hintZh": "逐项列出读取来自哪个对象、写入属于哪种操作。既不能缺项，也不能多给。",
+  "explanationJa": "必要なのは V の読取りと S への追加だけです。最小権限の原則に従えば、明細表を直接読む権限も、S の既存行を読み書きする権限も不要です。",
+  "explanationZh": "V 已提供合适的数据范围，S 只接收新行。因此只需对 V 授予 SELECT，对 S 授予 INSERT。直接读取明细会扩大数据范围，额外的 UPDATE 允许修改历史，仅给予读取又无法落表。",
+  "misconceptionZh": "权限设计需要同时检查“能否完成任务”和“能否做任务之外的事”。不能因为是后台任务就直接授予全表权限。",
+  "terms": [
+    {"ja": "参照先を限定する", "sql": "restrict read access", "zh": "限制可读取的对象"}
+  ],
+  "reviewPromptJa": "この権限の組合せを選んだ理由を説明してください。",
+  "referenceJa": "集計に必要な列はビューにそろっています。明細表への直接アクセスは認めず、出力先には行を追加する権限だけを付与します。",
+  "referenceZh": "视图已包含汇总所需的全部列。无需直接访问明细表，输出表只授予新增记录的权限。",
+  "references": ["https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SEC-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

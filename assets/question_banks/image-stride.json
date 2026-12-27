@@ -1,0 +1,42 @@
+{
+  "id": "computer.memory.stride",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "操作系统与计算机基础",
+  "difficulty": 2,
+  "knowledgePoints": ["画像データ量", "行境界", "バイト単位"],
+  "termIds": ["pixel", "alignment", "padding"],
+  "title": "画像の一行に必要な領域",
+  "prompt": "幅 641 画素、高さ 480 画素の画像を無圧縮で格納する。1 画素は 3 バイトで、アラインメントのため各行の末尾に必要最小限の詰め物を加え、行の長さを 4 バイトの倍数にそろえる。最終行も同じとし、ヘッダーを含めないとき、総バイト数はいくつか。",
+  "rows": [],
+  "sql": "幅 641 × 高さ 480\n1 画素 = 赤、緑、青 各 1 バイト",
+  "options": [
+    {"id": "stride", "text": "923,520 バイト"},
+    {"id": "packed", "text": "923,040 バイト"},
+    {"id": "pixels", "text": "927,360 バイト"},
+    {"id": "rgba", "text": "1,230,720 バイト"}
+  ],
+  "correctOptionIds": ["stride"],
+  "hintZh": "先算一行的原始字节数，再向上取到最近的四字节倍数。需要对齐的是每一行。",
+  "explanationJa": "1 行の画素は 641 × 3 で 1,923 バイトです。1 バイト追加すると 1,924 バイトになり、4 で割り切れます。これが 480 行あるので、合計は 923,520 バイトです。",
+  "explanationZh": "每行原始长度除以 4 余 3，还需补 1 字节。按行填充总共多占 480 字节。把总长度一次性对齐，或先把像素个数补成 4 的倍数，都会得到错误结果。",
+  "misconceptionZh": "行首四字节对齐并不要求每个像素占四字节。题设明确每像素三字节，缺少的是行尾填充。",
+  "terms": [
+    {"ja": "行末を読み飛ばす", "sql": "skip end-of-row padding", "zh": "跳过行尾填充"}
+  ],
+  "reviewPromptJa": "画像が行ごとにずれる原因をどう説明しますか。",
+  "referenceJa": "画素の分だけ進めると、行末の 1 バイトが次の行の先頭に混ざります。次の行へは 1,924 バイトずつ進めてください。",
+  "referenceZh": "只按像素长度移动，行尾多出的一字节会混入下一行的开头。应按每行 1924 字节跳转。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设每行独立对齐的字节布局计算。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "OS-006",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

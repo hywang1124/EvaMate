@@ -6,6 +6,9 @@
   "section": "SQL",
   "questionType": "single_choice",
   "knowledgePoints": ["NULL 判定","三値論理","空文字列"],
+  "category": "数据库与 SQL",
+  "difficulty": 1,
+  "termIds": ["store-value", "equality", "string", "extract"],
   "title": "返却日時が未登録の行",
   "prompt": "貸出表の returned_at 列は、未返却なら NULL、返却済みなら日時を表す文字列を格納する。SQLite で未返却の行だけを抽出するには、空欄にどの条件を入れるか。",
   "rows": [],
@@ -27,6 +30,8 @@
   ],
   "reviewPromptJa": "コードレビューでどう説明しますか。",
   "referenceJa": "未返却の判定には IS NULL を使いましょう。等号で NULL と比較すると、未返却の行も抽出できません。",
+  "referenceZh": "用 IS NULL 判断是否未还。使用等号会让未归还的记录也被过滤掉。",
+  "references": ["https://www.sqlite.org/lang_expr.html"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

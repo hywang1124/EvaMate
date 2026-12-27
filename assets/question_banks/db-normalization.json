@@ -1,0 +1,42 @@
+{
+  "id": "db.normalization.order-line",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "数据库与 SQL",
+  "difficulty": 3,
+  "knowledgePoints": ["第2正規形", "部分関数従属", "更新時異状"],
+  "termIds": ["normalization", "dependency", "composite-key", "primary-key"],
+  "title": "受注明細の更新漏れ",
+  "prompt": "受注明細の候補キーは、受注番号と商品番号の組だけで、これを主キーとする。商品名は商品番号だけで決まり、常に最新の名称を使う。数量は両番号の組で決まる。商品名を一か所で更新でき、受注ごとの数量も保持できる分割はどれか。各表の括弧内に全列を示す。",
+  "rows": [],
+  "sql": "受注明細（受注番号, 商品番号, 商品名, 数量）",
+  "options": [
+    {"id": "order", "text": "受注（受注番号, 商品名）と明細（受注番号, 商品番号, 数量）"},
+    {"id": "item", "text": "商品（商品番号, 商品名）と明細（受注番号, 商品番号, 数量）"},
+    {"id": "quantity", "text": "商品（商品番号, 商品名, 数量）と明細（受注番号, 商品番号）"},
+    {"id": "lost", "text": "商品（商品番号, 商品名）と受注（受注番号, 数量）"}
+  ],
+  "correctOptionIds": ["item"],
+  "hintZh": "考虑同一商品出现在两笔订单中，且每笔订购数量不同。再考虑一笔订单含多个商品。",
+  "explanationJa": "商品名は複合キーの一部である商品番号にだけ関数従属します。正規化して商品名を商品表に移し、明細には両番号と数量を残せば、結合で元の情報を復元できます。",
+  "explanationZh": "一件商品对应一个当前名称，而数量取决于哪笔订单里的哪件商品。把商品名称的部分函数依赖分离出来，可用商品编号一次更新；明细仍保留两个编号，能按原来的粒度查询数量。",
+  "misconceptionZh": "若业务要保留成交时名称，这里采用的“总是用最新名称”将不再成立，不能直接沿用本设计。",
+  "terms": [
+    {"ja": "更新漏れを防ぐ", "sql": "prevent missed updates", "zh": "避免部分记录漏改"}
+  ],
+  "reviewPromptJa": "なぜ商品名を別の表に移すのか説明してください。",
+  "referenceJa": "名称変更のたびに全明細を直すと、更新漏れが起こり得ます。商品名は商品表で管理し、表示時に商品番号で結合しましょう。",
+  "referenceZh": "每次改名都修改全部明细容易漏改。建议在商品表维护名称，展示时通过商品编号关联。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设函数依赖检验分解能否无损还原，并检查商品名更新位置。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-009",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "algorithm.path.weighted",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "算法与数据结构",
+  "difficulty": 3,
+  "knowledgePoints": ["重み付きグラフ", "経路の緩和"],
+  "termIds": ["directed", "shortest", "vertex"],
+  "title": "経由地を含む配送時間",
+  "prompt": "配送拠点を頂点とし、拠点間の経路を有向グラフで表した。各辺の数値は移動時間を分で表し、積み替え時間は無視する。矢印の方向にだけ移動でき、記載のない辺はない。S から T までの最短経路とその所要時間はどれか。",
+  "rows": [],
+  "sql": "S → A : 6    S → B : 2\nB → A : 1    A → T : 3\nB → T : 7    S → T : 8",
+  "options": [
+    {"id": "direct", "text": "S → T、8 分"},
+    {"id": "via-a", "text": "S → A → T、9 分"},
+    {"id": "via-b", "text": "S → B → T、9 分"},
+    {"id": "both", "text": "S → B → A → T、6 分"}
+  ],
+  "correctOptionIds": ["both"],
+  "hintZh": "不要只数经过几条边。某个顶点即使已有直达时间，也可能经由另一个点更早到达。",
+  "explanationJa": "S から B まで 2 分です。そこから A に進むと合計 3 分で、A への直行より短くなります。さらに T まで 3 分なので、全体で 6 分です。",
+  "explanationZh": "从 S 出发，暂定到 A、B、T 分别为 6、2、8。先扩展 B，把 A 降到 3，去 T 的 9 没有改善。再扩展 A，把 T 降到 6。所有边权非负，可按当前最小距离逐步确定顶点。",
+  "misconceptionZh": "边数最少的路线未必耗时最短。第一次看到某顶点就固定距离，会漏掉 B 到 A 的改进。",
+  "terms": [
+    {"ja": "経由した方が早い", "sql": "faster via an intermediate stop", "zh": "中转反而更快"}
+  ],
+  "reviewPromptJa": "直行便を選ばなかった理由を説明してください。",
+  "referenceJa": "直行だと 8 分ですが、B と A を順に経由すると 6 分で着きます。今回は積み替えの回数ではなく、合計時間で比較しました。",
+  "referenceZh": "直达要 8 分钟，依次经 B 和 A 只需 6 分钟。本次比较按总时间计算，不以中转次数为准。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "题设的非负权有向图，枚举所有可行路径。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "ALG-007",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

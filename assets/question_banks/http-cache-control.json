@@ -1,0 +1,42 @@
+{
+  "id": "http.cache.validation",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "网络与 HTTP",
+  "difficulty": 2,
+  "knowledgePoints": ["HTTP キャッシュ制御", "Cache-Control"],
+  "termIds": ["response", "shared-cache", "reuse", "revalidation", "cache"],
+  "title": "価格表の保存と再利用",
+  "prompt": "公開価格表の GET に対する 200 応答を、ブラウザーと共有キャッシュの両方に保存してよい。ただし、次のリクエストに再利用する前に、毎回サーバーでの再検証を成功させたい。ほかに制約がないとき、応答に付ける指示はどれか。",
+  "rows": [],
+  "sql": "ETag: \"p12\"",
+  "options": [
+    {"id": "discard", "text": "Cache-Control: no-store"},
+    {"id": "private", "text": "Cache-Control: private"},
+    {"id": "check", "text": "Cache-Control: no-cache"},
+    {"id": "fresh", "text": "Cache-Control: max-age=600"}
+  ],
+  "correctOptionIds": ["check"],
+  "hintZh": "区分能不能存、谁能存、下次用之前要不要联系服务器。",
+  "explanationJa": "引数のない no-cache は、保存を認めつつ、再利用の前に必ず検証を求めます。no-store は保存自体を禁じ、private は共有キャッシュへの保存を禁じます。",
+  "explanationZh": "no-cache 允许缓存保存副本，但要服务后续请求必须先验证成功。ETag 可用于条件请求，未修改时不必重发正文。max-age=600 则允许在新鲜期内按其他规则直接复用。",
+  "misconceptionZh": "no-cache 的名称容易让人误解成完全禁止保存。这里也没有字段名参数，需要验证整个响应。",
+  "terms": [
+    {"ja": "保存と再利用を区別する", "sql": "separate storage from reuse", "zh": "分清保存和复用"}
+  ],
+  "reviewPromptJa": "価格変更を反映しつつ転送量も抑える方法を提案してください。",
+  "referenceJa": "価格表の保存は許可し、使う前に毎回検証しましょう。ETag が変わっていなければ、本文の再送を省けます。",
+  "referenceZh": "允许保存价格表，但每次使用前都验证。若标签未变，可省去正文的重新传输。",
+  "references": ["https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.4", "https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5", "https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "NET-006",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

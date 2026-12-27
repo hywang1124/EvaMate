@@ -1,0 +1,42 @@
+{
+  "id": "algorithm.merge.stability",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "算法与数据结构",
+  "difficulty": 2,
+  "knowledgePoints": ["整列の安定性", "マージソート"],
+  "termIds": ["stable", "merge", "ascending", "array"],
+  "title": "同点の申請を並べる",
+  "prompt": "申請を受け付けた順に並ぶ配列を前半 L と後半 R に分け、それぞれを得点の昇順に安定ソートした。次は先頭の得点同士を比較して、小さい方から取り出して併合する。同点の受付順を保つには、どの処理が必要か。ID の文字順と受付順は無関係である。",
+  "rows": [],
+  "sql": "L: (C,2) (B,4) (F,4)\nR: (A,2) (D,4) (E,5)",
+  "options": [
+    {"id": "right", "text": "同点なら必ず R の先頭を取る"},
+    {"id": "id", "text": "同点なら ID の小さい方を取る"},
+    {"id": "alternate", "text": "同点のたびに L と R を交互に選ぶ"},
+    {"id": "left", "text": "同点なら必ず L の先頭を取る"}
+  ],
+  "correctOptionIds": ["left"],
+  "hintZh": "同分时，原数组前半段与后半段中的哪一项一定先收到？还要考虑四分组里不止一名来自 L。",
+  "explanationJa": "L は元の配列の前半なので、同点であれば L の要素は必ず R の要素よりも先に受け付けられています。L を優先すると、2 点は C、A、4 点は B、F、D の順になります。",
+  "explanationZh": "两边各自稳定还不够，归并步骤本身也要稳定。相等时取左边，对每个分值都能让原先在前半段的申请先出现，且不打乱各段内部顺序。完整顺序是 C、A、B、F、D、E。",
+  "misconceptionZh": "轮换选取也可能让后半段的 D 跑到前半段的 F 前面。ID 并不代表到达时间。",
+  "terms": [
+    {"ja": "元の順序を保つ", "sql": "preserve the original order", "zh": "保留原有顺序"}
+  ],
+  "reviewPromptJa": "比較条件をどう修正しますか。",
+  "referenceJa": "同点で右側を先に取ると、受付順が逆になります。左側の得点が右側以下なら左から取るように直しましょう。",
+  "referenceZh": "同分时先取右侧会打乱受理顺序。建议把条件改成左侧得分小于等于右侧时先取左侧。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "以原受理次序为次键对照四种归并结果。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "ALG-004",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

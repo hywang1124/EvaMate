@@ -1,0 +1,42 @@
+{
+  "id": "http.redirect.post",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "网络与 HTTP",
+  "difficulty": 2,
+  "knowledgePoints": ["HTTP リダイレクト", "Location", "POST"],
+  "termIds": ["response", "redirect", "request"],
+  "title": "登録後に確認画面を開く",
+  "prompt": "注文の POST が成功した。応答の Location で別の URI を示し、元の POST を繰り返さずに、その URI から結果を取得するよう促したい。HTTP の仕様上、この意図を明示するステータスコードはどれか。",
+  "rows": [],
+  "sql": "Location: /orders/42/receipt",
+  "options": [
+    {"id": "created", "text": "201 Created"},
+    {"id": "preserve", "text": "307 Temporary Redirect"},
+    {"id": "permanent", "text": "308 Permanent Redirect"},
+    {"id": "other", "text": "303 See Other"}
+  ],
+  "correctOptionIds": ["other"],
+  "hintZh": "区分“新建的资源在哪”“以原方法再请求一次”和“转去读取另一个资源”。",
+  "explanationJa": "303 は、元のリクエストに対する間接的な応答を別の URI から取得するよう促します。ブラウザーは通常 GET で確認画面を開きます。307 と 308 では、リダイレクト時にメソッドを変えてはいけません。",
+  "explanationZh": "303 表达另行获取结果的意图，适合提交后跳到查询页面。201 可以指出新资源的位置，但不要求客户端转去读取另一个页面。307 和 308 自动重定向时要保留原请求方法。",
+  "misconceptionZh": "浏览器能跳转不等于应该重发 POST。重定向解决页面跳转，不能取代服务端的重复提交保护。",
+  "terms": [
+    {"ja": "結果を別の画面で確認する", "sql": "retrieve the result separately", "zh": "另行获取处理结果"}
+  ],
+  "reviewPromptJa": "注文の再送を避けるために、画面遷移をどう設計しますか。",
+  "referenceJa": "登録が済んだら 303 を返して、確認画面は GET で開くようにしましょう。二重登録の防止策はサーバー側にも入れます。",
+  "referenceZh": "登记完成后返回 303，让浏览器用 GET 打开确认页面。服务器也需要独立防止重复登记。",
+  "references": ["https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.4", "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.8", "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.9"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "NET-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

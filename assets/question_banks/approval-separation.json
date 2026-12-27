@@ -1,0 +1,42 @@
+{
+  "id": "security.duty.approval",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "信息安全基础",
+  "difficulty": 2,
+  "knowledgePoints": ["申請ワークフロー", "職務分離"],
+  "termIds": ["separation", "approval", "requester"],
+  "title": "代理申請もある公開手続き",
+  "prompt": "担当者は案件ごとに申請者にも承認者にもなれる。ただし、同じ案件では申請を登録した本人が承認してはならない。代理申請でも登録操作をした人を申請者として記録する。要件を満たし、別の案件での役割まで制限しない仕組みはどれか。",
+  "rows": [],
+  "sql": "前提  利用者 ID は一人に一つ。\n承認権限の有無は別途確認済み。",
+  "options": [
+    {"id": "global", "text": "一度でも申請を登録した人は、全案件で承認を禁止する"},
+    {"id": "role", "text": "申請時と承認時で選択した役割の名前が異なれば認める"},
+    {"id": "actor", "text": "承認時に、その案件の登録者 ID と承認者 ID が異なることを確認する"},
+    {"id": "owner", "text": "代理を依頼した人と承認者の ID が異なれば認める"}
+  ],
+  "correctOptionIds": ["actor"],
+  "hintZh": "题设限制的是同一案件中的实际操作人。区分登记人、被代理人和界面上的角色名称。",
+  "explanationJa": "案件ごとに登録者と承認者を照合すれば、同じ人による自己承認だけを防げます。これは案件単位の職務分離です。代理を依頼した人の ID では、実際に操作した人を判定できません。",
+  "explanationZh": "把登记人的 ID 保存在相应案件中，审批时与当前操作人比较。这样同一人仍可审批他人创建的案件，又不会因切换界面角色而被当成两个人。全局固定角色会排除题目允许的正常工作。",
+  "misconceptionZh": "流程里有两个角色不代表一定由两个人执行。代理登记时还要明确业务规则以谁为准。",
+  "terms": [
+    {"ja": "自己承認を防ぐ", "sql": "prevent self-approval", "zh": "防止自己审批自己的申请"}
+  ],
+  "reviewPromptJa": "代理申請の場合の判定基準を説明してください。",
+  "referenceJa": "この手続きでは、実際に登録した人と承認する人を分けます。代理申請でも、依頼元ではなく登録者の ID と照合します。",
+  "referenceZh": "这个流程要求实际登记人和审批人分开。即便是代办，核对的也是登记人的账号。",
+  "references": ["https://csrc.nist.gov/glossary/term/separation_of_duty"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SEC-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

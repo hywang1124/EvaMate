@@ -1,0 +1,42 @@
+{
+  "id": "sql.not-in.null",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "数据库与 SQL",
+  "difficulty": 3,
+  "knowledgePoints": ["三値論理と副問合せ", "NOT IN", "NULL"],
+  "termIds": ["subquery", "three-valued", "extract", "count"],
+  "title": "配信対象の絞り込み",
+  "prompt": "SQLite で配信停止者を除いた会員を抽出する。副問合せの結果には、移行中で会員番号がまだ決まっていない行も含まれる。次の SQL が実際に返す結果はどれか。",
+  "rows": [],
+  "sql": "WITH members(id) AS (VALUES (1),(2),(3)),\n  stops(id) AS (VALUES (2),(NULL))\nSELECT id FROM members\nWHERE id NOT IN (SELECT id FROM stops)\nORDER BY id;",
+  "options": [
+    {"id": "other", "text": "1、3"},
+    {"id": "listed", "text": "2 のみ"},
+    {"id": "all", "text": "1、2、3"},
+    {"id": "empty", "text": "0 件"}
+  ],
+  "correctOptionIds": ["empty"],
+  "hintZh": "先把每个编号与 2 和 NULL 分别比较。WHERE 只保留条件为真的行。",
+  "explanationJa": "2 は停止者と一致するため対象外です。1 と 3 は、NULL との比較が不明なので、NOT IN の結果も不明です。三値論理では不明を否定しても不明のままです。したがって件数はゼロです。",
+  "explanationZh": "对编号 1 来说，判断条件相当于 1 <> 2 AND 1 <> NULL，即真与未知，结果未知。3 同理。编号 2 则明确不满足条件。业务上若只排除已有编号的会员，可用相关的 NOT EXISTS 检测相等的记录。",
+  "misconceptionZh": "NOT IN 不会自动跳过列表里的 NULL。这里应区分“查不到相等项”和“所有项都确定不相等”。",
+  "terms": [
+    {"ja": "対象外とする", "sql": "exclude", "zh": "从处理范围排除"}
+  ],
+  "reviewPromptJa": "配信件数がゼロになった原因をどう説明しますか。",
+  "referenceJa": "停止者の一覧に NULL が混じると、ほかの会員も抽出できなくなります。会員番号が一致する行の有無を NOT EXISTS で判定しませんか。",
+  "referenceZh": "停发名单混入空值会连其他会员也筛掉。建议用 NOT EXISTS 判断是否存在编号相同的记录。",
+  "references": ["https://www.sqlite.org/lang_expr.html#the_in_and_not_in_operators"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-005",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

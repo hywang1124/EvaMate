@@ -1,0 +1,42 @@
+{
+  "id": "architecture.availability.serial",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "系统架构与分布式基础",
+  "difficulty": 2,
+  "knowledgePoints": ["複合システムの信頼性", "直列と並列"],
+  "termIds": ["redundancy", "availability", "single-point"],
+  "title": "冗長化した受付システム",
+  "prompt": "処理サーバーを 2 台に冗長化し、どちらか 1 台が稼働していれば処理を続けられる。ただし、どちらを使う場合も共通の受付装置が必要である。各機器の稼働状態は互いに独立で、切替に時間がかからないとき、全体の稼働率は何 % か。",
+  "rows": [],
+  "sql": "処理サーバー A   90 %\n処理サーバー B   90 %\n共通の受付装置   98 %",
+  "options": [
+    {"id": "combined", "text": "97.02 %"},
+    {"id": "parallel", "text": "99.00 %"},
+    {"id": "all", "text": "79.38 %"},
+    {"id": "one", "text": "88.20 %"}
+  ],
+  "correctOptionIds": ["combined"],
+  "hintZh": "先计算两台处理服务器都不可用的概率。再考虑请求是否一定要通过共用设备。",
+  "explanationJa": "処理サーバーが 2 台とも停止する確率は 0.1 × 0.1 で 0.01 です。少なくとも 1 台が動く確率は 0.99 です。受付装置も必要なので、全体の稼働率は 0.99 × 0.98 になります。",
+  "explanationZh": "并联处理层的可用率是 99%。它与入口设备串联，整体可用率为 0.99 × 0.98 = 0.9702。结果不可能超过必经入口的 98%。若两台机器共用电源等导致相关故障，独立假设就得重新评估。",
+  "misconceptionZh": "“任一可用”宜对“全部失效”取补集。不能把两台服务器的可用率直接相乘，那表示要求同时可用。",
+  "terms": [
+    {"ja": "同時に停止する", "sql": "fail at the same time", "zh": "同时停机"}
+  ],
+  "reviewPromptJa": "次にどこを冗長化するか、理由も含めて提案してください。",
+  "referenceJa": "処理サーバーが動いていても、受付装置が止まると利用できません。ここが単一障害点なので、受付側の冗長化を優先したいです。",
+  "referenceZh": "处理服务器即使运行正常，入口设备停机也会让服务不可用。这里存在单点故障，建议优先处理入口冗余。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "独立假设下对三台设备的八种状态进行联合概率求和。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SYS-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

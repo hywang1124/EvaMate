@@ -1,0 +1,42 @@
+{
+  "id": "practice.change.traceability",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "项目管理与 IT 实务",
+  "difficulty": 2,
+  "knowledgePoints": ["変更管理とテスト選定", "追跡可能性"],
+  "termIds": ["spec-change", "traceability", "impact", "regression"],
+  "title": "共通部品を変更する前の確認",
+  "prompt": "仕様変更で共通部品 Z の計算式を変える。下記の対応表は完全で、矢印は「左が右を利用する」を表す。追跡可能性を生かして、Z を直接または間接に使う機能をすべて回帰テストの対象にしたい。無関係な機能を含まない最小の組合せはどれか。",
+  "rows": [],
+  "sql": "機能 A → 部品 X → 部品 Z\n機能 B → 部品 Y\n機能 C → 部品 Z\n機能 D → 部品 X\n機能 E → 部品 Y",
+  "options": [
+    {"id": "closure", "text": "A、C、D"},
+    {"id": "direct", "text": "C のみ"},
+    {"id": "listed", "text": "A、C"},
+    {"id": "everything", "text": "A、B、C、D、E"}
+  ],
+  "correctOptionIds": ["closure"],
+  "hintZh": "先列出直接使用 Z 的对象。若其中还有公共组件，继续寻找该组件的全部调用者。",
+  "explanationJa": "Z を直接使うのは X と C です。X を使っている A と D にも影響が及び得ます。B と E が使う Y から Z への経路はないので、影響範囲に入る機能は A、C、D です。",
+  "explanationZh": "从被改动的 Z 沿依赖关系反向追踪。第一层到达 C 和组件 X，第二层由 X 找到 A、D。只列功能，排除中间组件。题目限定依赖表完整，真实项目还要确认配置或运行时依赖是否遗漏。",
+  "misconceptionZh": "只看直接调用会漏掉间接影响。只搜索图上与 Z 写在同一行的名称，也会漏掉复用 X 的 D。",
+  "terms": [
+    {"ja": "呼び出し元をたどる", "sql": "trace callers", "zh": "追踪调用方"}
+  ],
+  "reviewPromptJa": "事前に増やすべき確認項目を提案してください。",
+  "referenceJa": "Z を直接使う C に加えて、X を経由する A と D も確認しましょう。変更前後の計算結果を比較できるように、各機能の期待値を用意します。",
+  "referenceZh": "除直接调用 Z 的 C，还要检查经由 X 的 A 和 D。应为每项功能准备预期值，以便核对变更前后的计算结果。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "对题设依赖图沿反方向求可达集合。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "PM-004",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

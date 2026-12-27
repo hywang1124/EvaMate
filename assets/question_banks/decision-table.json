@@ -1,0 +1,42 @@
+{
+  "id": "test.rules.missing-case",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "软件工程与测试",
+  "difficulty": 2,
+  "knowledgePoints": ["業務規則の組合せ", "網羅性"],
+  "termIds": ["decision-table", "omission"],
+  "title": "送料判定の未定義ケース",
+  "prompt": "会員かどうか、注文額が 5,000 円以上かどうか、離島宛てかどうかの 3 条件で送料を決める。条件は互いに独立で、8 通りすべての注文があり得る。下の決定表で、適用できる規則が一つもない組合せはどれか。記号「－」はどちらでもよいことを示す。",
+  "rows": [],
+  "sql": "    会員  5,000円以上  離島   送料\nR1   はい    －      いいえ   0 円\nR2  いいえ  はい     いいえ   0 円\nR3  いいえ  いいえ   いいえ 500 円\nR4    －    はい      はい  800 円\nR5   はい   いいえ    はい  900 円",
+  "options": [
+    {"id": "member", "text": "会員・4,900 円・離島宛て"},
+    {"id": "high", "text": "非会員・5,000 円・離島宛て"},
+    {"id": "missing", "text": "非会員・4,900 円・離島宛て"},
+    {"id": "ordinary", "text": "非会員・4,900 円・離島以外"}
+  ],
+  "correctOptionIds": ["missing"],
+  "hintZh": "先按是否寄往离岛拆成两组，再给成员身份和金额条件填入具体值。",
+  "explanationJa": "離島宛ての場合、5,000 円以上は R4、5,000 円未満の会員は R5 です。非会員で 5,000 円未満の場合にだけ規則の漏れがあります。",
+  "explanationZh": "非离岛的四种组合由 R1 至 R3 覆盖。离岛且金额达标的两种由 R4 覆盖；未达标时 R5 只覆盖会员，非会员没有匹配项。缺失规则的费用必须向业务方确认。",
+  "misconceptionZh": "横线只放宽所在列，不能忽略同一行的其他条件。也不能假定缺省费用为零。",
+  "terms": [
+    {"ja": "規則を補う", "sql": "add a missing rule", "zh": "补齐缺少的规则"}
+  ],
+  "reviewPromptJa": "仕様の担当者に何を確認しますか。",
+  "referenceJa": "非会員で 5,000 円未満の注文を離島へ送る場合だけ、送料が決まりません。この条件に適用する金額を教えていただけますか。",
+  "referenceZh": "仅非会员、金额不足 5000 日元且寄往离岛时，运费仍未确定。请确认这一组合应收的金额。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "穷举题设三个独立布尔条件，逐项计算命中规则数。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "TEST-005",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -6,6 +6,9 @@
   "section": "NETWORK",
   "questionType": "single_choice",
   "knowledgePoints": ["条件付き GET","ETag","キャッシュの再検証"],
+  "category": "网络与 HTTP",
+  "difficulty": 2,
+  "termIds": ["revalidation", "request"],
   "title": "商品一覧の再検証",
   "prompt": "クライアントが保存済みの商品一覧を再検証する。サーバー上の一覧の ETag も \"v7\" のままで、条件がなければ 200 を返す。次のリクエストに対してサーバーが返すべきステータスコードはどれか。",
   "rows": [],
@@ -27,6 +30,8 @@
   ],
   "reviewPromptJa": "コードレビューでどう説明しますか。",
   "referenceJa": "ETag が一致した場合は 304 を返し、一覧を再送せずに保存済みのデータを使えるようにしましょう。",
+  "referenceZh": "ETag 一致时返回 304，让客户端使用已存数据，省去重传整个列表。",
+  "references": ["https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

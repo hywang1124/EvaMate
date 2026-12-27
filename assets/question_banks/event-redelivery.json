@@ -1,0 +1,42 @@
+{
+  "id": "architecture.event.dedup",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "系统架构与分布式基础",
+  "difficulty": 3,
+  "knowledgePoints": ["再配信と更新の整合性", "冪等性", "トランザクション"],
+  "termIds": ["redelivery", "transaction", "idempotent", "unique"],
+  "title": "ポイントが二度加算される条件",
+  "prompt": "購入イベントは再配信されることがある。同じ購入には常に同じ一意のイベント ID が付き、同額の別の購入には異なる ID が付く。残高と処理済み ID は同じ DB にあり、トランザクションを使える。どの手順なら、途中停止後に再配信されても、購入ごとに 1 回だけ加算できるか。",
+  "rows": [],
+  "sql": "停止後は未確定の変更をすべて取り消す。\n未完了の処理は、成功するまで再配信する。\n処理は一つずつ実行し、外部への書込みはない。",
+  "options": [
+    {"id": "before", "text": "ID を登録して確定した後に加算し、登録済みなら加算しない"},
+    {"id": "atomic", "text": "未登録の ID の登録と加算をまとめて確定し、登録済みなら加算しない"},
+    {"id": "after", "text": "未登録なら加算して確定し、その後 ID を登録して確定する"},
+    {"id": "amount", "text": "同じ顧客への直前の加算額と比べ、金額が異なるときだけ加算する"}
+  ],
+  "correctOptionIds": ["atomic"],
+  "hintZh": "检查每个可以单独提交的步骤。恰在两次提交之间停止时，重放会遗漏还是重复？",
+  "explanationJa": "処理済み ID の登録と加算を同じトランザクションに入れると、両方が残るか、両方とも取り消されるかのどちらかです。ID で再配信を見分ければ、この DB の更新に冪等性を持たせられます。",
+  "explanationZh": "先单独提交 ID，可能出现“已登记但未加分”；先单独提交余额，则可能已加分而重放时再加一次。同一事务避免这两个中间状态。题目只讨论同库更新，不能由此推断跨服务也具有相同保证。",
+  "misconceptionZh": "金额相同不能证明是同一笔购买。若未来允许并发，还需依靠唯一约束等机制，让抢先登记成功的处理才执行加分。",
+  "terms": [
+    {"ja": "まとめて確定する", "sql": "commit together", "zh": "放在同一事务提交"}
+  ],
+  "reviewPromptJa": "並列処理にも備えるなら、どう設計しますか。",
+  "referenceJa": "処理済み ID に一意制約を設け、登録できた場合だけ残高を更新します。この二つは同じトランザクションで確定させましょう。",
+  "referenceZh": "给已处理 ID 添加唯一约束，只有本次成功登记时才更新余额，两步一起提交。",
+  "references": ["https://docs.aws.amazon.com/ja_jp/wellarchitected/latest/framework/rel_prevent_interaction_failure_idempotent.html", "https://www.sqlite.org/lang_transaction.html"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SYS-001",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

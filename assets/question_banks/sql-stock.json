@@ -6,6 +6,9 @@
   "section": "SQL",
   "questionType": "single_choice",
   "knowledgePoints": ["SQL 比較演算子", "境界値", "数量を表す日本語"],
+  "category": "数据库与 SQL",
+  "difficulty": 1,
+  "termIds": ["stock", "comparison", "extract"],
   "title": "在庫数の境界条件",
   "prompt": "在庫数が「20以上」の商品を抽出したい。次のSQLで実際に取得できる商品IDはどれか。",
   "rows": [
@@ -32,6 +35,8 @@
     { "ja": "20を超える", "sql": "> 20", "zh": "大于 20，不含 20" }
   ],
   "referenceJa": "要件は「20以上」なので、在庫数がちょうど20の商品も対象です。比較演算子を > から >= に変更しませんか。",
+  "referenceZh": "需求包括库存刚好为 20 的商品，建议把大于改成大于等于。",
+  "references": ["https://www.sqlite.org/lang_expr.html"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

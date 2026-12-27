@@ -6,6 +6,9 @@
   "section": "SQL",
   "questionType": "single_choice",
   "knowledgePoints": ["集計後の絞り込み","GROUP BY","HAVING"],
+  "category": "数据库与 SQL",
+  "difficulty": 2,
+  "termIds": ["subtract", "aggregate", "extract"],
   "title": "返品を差し引いた販売数",
   "prompt": "販売は正の数、返品は負の数で記録する。次の SQL で、返品を差し引いた販売数が10個以上の店舗を抽出する。結果に含まれる店舗はどれか。",
   "rows": [],
@@ -26,7 +29,9 @@
     { "ja": "集計後に絞り込む", "sql": "HAVING", "zh": "对分组后的结果进行筛选" }
   ],
   "reviewPromptJa": "コードレビューでどう説明しますか。",
-  "referenceJa": "返品も含めて店舗ごとに合計してから、HAVING 句で10個以上の店舗に絞り込みましょう。",
+  "referenceJa": "返品を差し引くために、負の数量も含めて店舗ごとに合計し、HAVING 句で10個以上の店舗に絞り込みましょう。",
+  "referenceZh": "先将退货计入各店合计，再用 HAVING 筛选净销售量至少为 10 的店铺。",
+  "references": ["https://www.sqlite.org/lang_select.html", "https://www.sqlite.org/lang_aggfunc.html"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

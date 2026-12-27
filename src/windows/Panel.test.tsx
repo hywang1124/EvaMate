@@ -274,7 +274,7 @@ describe('desktop menu and study panel', () => {
     expect(screen.getByText('中文提示').closest('details')?.open).toBe(false)
   })
 
-  it('renders all ten original prompts and dispatches their unchanged option IDs', async () => {
+  it('preserves the original ten IDs and renders every prompt with unchanged option IDs', async () => {
     type Item = Omit<Snapshot['question'], 'knowledge' | 'source'> & {
       knowledgePoints: string[]
       source: { number: string }
@@ -289,7 +289,13 @@ describe('desktop menu and study panel', () => {
     const directory = 'assets/question_banks'
     const items = readdirSync(directory).filter(name => name.endsWith('.json'))
       .map(name => JSON.parse(readFileSync(`${directory}/${name}`, 'utf8')) as Item)
-    expect(items).toHaveLength(10)
+    expect(items).toHaveLength(50)
+    const original = [
+      'sql.stock.boundary', 'sql.null.predicate', 'sql.join.paid-count', 'sql.having.net-quantity',
+      'db.savepoint.stock', 'http.conditional.not-modified', 'network.tcp.framing',
+      'cache.aside.stale-write', 'algorithm.binary.lower-bound', 'test.boundary.mutants',
+    ]
+    expect(items.map(item => item.id).filter(id => original.includes(id)).sort()).toEqual(original.sort())
     for (const item of items) {
       const props = panel()
       props.snapshot.question = {
@@ -312,7 +318,7 @@ describe('desktop menu and study panel', () => {
       }
       unmount()
     }
-  })
+  }, 15_000)
 
   it('routes sleep, wake and settings and wraps keyboard focus in both directions', () => {
     const select = vi.fn()

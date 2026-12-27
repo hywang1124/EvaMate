@@ -1,0 +1,42 @@
+{
+  "id": "network.ipv4.longest-prefix",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "网络与 HTTP",
+  "difficulty": 2,
+  "knowledgePoints": ["IPv4 の経路選択", "プレフィックス長"],
+  "termIds": ["routing-table", "forwarding", "prefix-match"],
+  "title": "支店への中継経路",
+  "prompt": "宛先が 192.0.2.190 の IPv4 パケットを、次の経路表に従って転送する。すべての経路が有効で、宛先だけを使って最長一致で選ぶ。転送先はどれか。",
+  "rows": [],
+  "sql": "0.0.0.0/0        → A\n192.0.2.0/24     → B\n192.0.2.128/26   → C\n192.0.2.160/27   → D",
+  "options": [
+    {"id": "default", "text": "中継先 A"},
+    {"id": "network", "text": "中継先 B"},
+    {"id": "quarter", "text": "中継先 C"},
+    {"id": "specific", "text": "中継先 D"}
+  ],
+  "correctOptionIds": ["specific"],
+  "hintZh": "把地址最后八位按每条前缀的范围分组。找出所有匹配项后比较前缀长度。",
+  "explanationJa": "末尾が 190 の宛先は、/26 の 128〜191 にも /27 の 160〜191 にも入ります。該当する中でプレフィックスが最も長いのは /27 なので、D に転送します。",
+  "explanationZh": "最后一个字节为 190，即二进制 10111110。/27 固定最后一个字节的高三位 101，范围为 160 到 191。四行都匹配时，应选指定前缀最长的一行，与表中先后顺序无关。",
+  "misconceptionZh": "表项更早出现并不表示优先级高。/26 覆盖面更大，但在这个地址上会让位于 /27。",
+  "terms": [
+    {"ja": "経路が重なる", "sql": "overlapping routes", "zh": "多条路由覆盖相同地址范围"}
+  ],
+  "reviewPromptJa": "一部の通信だけ経路が違う理由を説明してください。",
+  "referenceJa": "支店向けの経路の中に、さらに狭い範囲を D に送る設定があります。対象のアドレスだけが別の経路を通るのはそのためです。",
+  "referenceZh": "分支机构的路由中另有一条更具体的规则指向 D，所以只有该地址段走另一条路。",
+  "references": ["https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "NET-004",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -8,7 +8,7 @@ macro_rules! question {
 }
 
 pub(super) const BANK: &str = question!("sql-stock");
-const QUESTIONS: [&str; 10] = [
+const QUESTIONS: [&str; 50] = [
     BANK,
     question!("sql-null"),
     question!("sql-left-join"),
@@ -19,6 +19,57 @@ const QUESTIONS: [&str; 10] = [
     question!("cache-race"),
     question!("binary-search"),
     question!("boundary-tests"),
+    question!("sql-null-exclusion"),
+    question!("sql-foreign-key"),
+    question!("sql-window-order"),
+    question!("sql-union-distinct"),
+    question!("db-normalization"),
+    question!("http-see-other"),
+    question!("dns-time-to-live"),
+    question!("ipv4-route"),
+    question!("network-throughput"),
+    question!("http-cache-control"),
+    question!("graph-bfs"),
+    question!("postfix-stack"),
+    question!("merge-stability"),
+    question!("ring-buffer"),
+    question!("prefix-sum"),
+    question!("shortest-route"),
+    question!("os-lost-update"),
+    question!("os-page-lru"),
+    question!("bits-mask"),
+    question!("twos-complement"),
+    question!("round-robin"),
+    question!("image-stride"),
+    question!("test-short-circuit"),
+    question!("exception-cleanup"),
+    question!("clock-injection"),
+    question!("decision-table"),
+    question!("regression-scope"),
+    question!("access-batch"),
+    question!("approval-separation"),
+    question!("log-correlation"),
+    question!("access-recheck"),
+    question!("recovery-drill"),
+    question!("input-enum"),
+    question!("event-redelivery"),
+    question!("availability-chain"),
+    question!("replica-quorum"),
+    question!("plan-critical-path"),
+    question!("evm-variance"),
+    question!("incident-matrix"),
+    question!("change-trace"),
+];
+
+const CATEGORIES: [&str; 8] = [
+    "数据库与 SQL",
+    "网络与 HTTP",
+    "算法与数据结构",
+    "操作系统与计算机基础",
+    "软件工程与测试",
+    "信息安全基础",
+    "系统架构与分布式基础",
+    "项目管理与 IT 实务",
 ];
 
 pub(super) fn load() -> Result<Vec<Item>, StudyError> {
@@ -54,6 +105,7 @@ impl Item {
         let mut option_texts = HashSet::new();
         let mut rows = HashSet::new();
         let mut terms = HashSet::new();
+        let mut term_ids = HashSet::new();
         let required = [
             &q.id,
             &q.title,
@@ -70,8 +122,15 @@ impl Item {
             &e.misconception_zh,
             &e.review_prompt_ja,
             &e.reference_ja,
+            &e.reference_zh,
         ];
         if required.iter().any(|text| text.trim().is_empty())
+            || !CATEGORIES.contains(&q.category.as_str())
+            || !(1..=3).contains(&q.difficulty)
+            || q.term_ids.is_empty()
+            || q.term_ids
+                .iter()
+                .any(|id| id.trim().is_empty() || !term_ids.insert(id))
             || item.revision == 0
             || item.question_type != "single_choice"
             || item
@@ -113,12 +172,24 @@ impl Item {
 }
 
 #[cfg(test)]
+mod algorithms;
+#[cfg(test)]
+mod decisions;
+#[cfg(test)]
+mod integrity;
+#[cfg(test)]
+mod management;
+#[cfg(test)]
+mod queries;
+#[cfg(test)]
+mod systems;
+#[cfg(test)]
 mod tests {
     use super::*;
     use rusqlite::Connection;
     use serde_json::{json, Value};
 
-    fn question(id: &str) -> Item {
+    pub(super) fn question(id: &str) -> Item {
         load()
             .unwrap()
             .into_iter()
@@ -126,7 +197,7 @@ mod tests {
             .unwrap()
     }
 
-    fn assert_only(item: &Item, expected: impl Fn(&str) -> bool) {
+    pub(super) fn assert_only(item: &Item, expected: impl Fn(&str) -> bool) {
         let valid = item
             .question
             .options
@@ -320,18 +391,30 @@ mod tests {
     }
 
     #[test]
-    fn bank_has_ten_complete_original_single_choice_items() {
+    fn bank_preserves_original_ten_and_contains_fifty_complete_items() {
         let bank = load().unwrap();
-        assert_eq!(bank.len(), 10);
+        assert_eq!(bank.len(), 50);
         let mut answers = [0; 4];
-        for item in bank {
+        let mut categories = [0; 8];
+        for (index, item) in bank.into_iter().enumerate() {
             let q = &item.question;
             assert!(q.source.starts_with("EvaMate 原创 · "));
             assert!(!q.knowledge.is_empty());
-            assert_eq!(
-                item.explanation.review_prompt_ja,
-                "コードレビューでどう説明しますか。"
-            );
+            if index < 10 {
+                assert_eq!(
+                    item.explanation.review_prompt_ja,
+                    "コードレビューでどう説明しますか。"
+                );
+                assert_eq!(item.exam_code, "EVAMATE");
+            } else {
+                assert_eq!(item.exam_code, "FE");
+                assert_eq!(item.exam_version, "2026");
+                assert_eq!(item.section, "A");
+            }
+            categories[CATEGORIES
+                .iter()
+                .position(|&name| name == q.category)
+                .unwrap()] += 1;
             assert_eq!(q.options.len(), 4);
             let matching = q
                 .options
@@ -349,7 +432,8 @@ mod tests {
                 q.id
             );
         }
-        assert!(answers.iter().all(|&count| count >= 2));
+        assert!(answers.iter().all(|&count| (10..=15).contains(&count)));
+        assert_eq!(categories, [10, 7, 7, 6, 6, 6, 4, 4]);
     }
 
     #[test]
@@ -369,6 +453,11 @@ mod tests {
             ("/options/2/text", json!("103、104")),
             ("/rows/1/id", json!("101")),
             ("/referenceJa", json!("")),
+            ("/referenceZh", json!("  ")),
+            ("/termIds", json!([])),
+            ("/termIds", json!(["abc", "abc"])),
+            ("/difficulty", json!(4)),
+            ("/category", json!("未知分类")),
             ("/misconceptionZh", json!("")),
             ("/correctOptionIds", json!([])),
         ] {

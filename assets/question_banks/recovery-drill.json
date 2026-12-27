@@ -1,0 +1,42 @@
+{
+  "id": "security.backup.objectives",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "信息安全基础",
+  "difficulty": 2,
+  "knowledgePoints": ["事業継続の目標", "RPO", "RTO"],
+  "termIds": ["rpo", "rto", "recovery"],
+  "title": "復旧訓練の判定",
+  "prompt": "障害復旧の訓練で、目標復旧時点は障害発生の 15 分前まで、目標復旧時間は停止から 45 分以内と定めた。障害発生と同時に業務は停止した。記録を見ると、どの目標を満たしたといえるか。",
+  "rows": [],
+  "sql": "09:42  復元できた最新データの時点\n10:00  障害発生\n10:31  データの復元完了\n10:39  確認を終えて業務再開",
+  "options": [
+    {"id": "both", "text": "両方を満たした"},
+    {"id": "neither", "text": "どちらも満たさなかった"},
+    {"id": "point", "text": "目標復旧時点だけを満たした"},
+    {"id": "time", "text": "目標復旧時間だけを満たした"}
+  ],
+  "correctOptionIds": ["time"],
+  "hintZh": "把故障时刻作为基点。一个指标向前看可恢复的数据，另一个向后看业务恢复。",
+  "explanationJa": "復元できたのは障害の 18 分前までで、許容する 15 分を超えています。一方、停止から業務再開までは 39 分なので、45 分以内という目標を満たしました。",
+  "explanationZh": "要满足恢复点目标，至少要能取回 09:45 时的数据。实际只能恢复到 09:42，差 3 分钟。恢复时间看业务何时重新可用，包括恢复后的核验，总计 39 分钟，仍余 6 分钟。",
+  "misconceptionZh": "数据可用到几点与恢复操作完成于几点是两个独立问题。不能用 10:31 的恢复结束时间代替恢复点。",
+  "terms": [
+    {"ja": "許容範囲を超える", "sql": "exceed the tolerance", "zh": "超过可接受的范围"}
+  ],
+  "reviewPromptJa": "訓練結果と次の改善点を報告してください。",
+  "referenceJa": "業務は 39 分で再開できましたが、データは障害の 18 分前までしか戻せませんでした。記録の退避間隔を見直し、次回も実際に復元して確かめます。",
+  "referenceZh": "业务在 39 分钟内恢复，但数据只能恢复到故障前 18 分钟。需要复查备份间隔，下次继续通过实际还原验证。",
+  "references": ["https://csrc.nist.gov/glossary/term/recovery_point_objective", "https://csrc.nist.gov/glossary/term/recovery_time_objective"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SEC-005",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

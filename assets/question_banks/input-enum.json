@@ -1,0 +1,42 @@
+{
+  "id": "security.validation.enum",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "信息安全基础",
+  "difficulty": 1,
+  "knowledgePoints": ["入力検証と互換性", "受理可能な値の管理"],
+  "termIds": ["validation", "allowlist"],
+  "title": "廃止した区分の扱い",
+  "prompt": "新規登録で受け付ける配送区分は通常便と速達の 2 種類だけである。旧版のアプリから廃止済みの区分が届くこともある。未知の値は登録せず、入力元に誤りを伝えたい。どの入力検証が適切か。",
+  "rows": [],
+  "sql": "通常便 = 1    速達 = 2\n旧版だけで使用 = 3\n区分は整数で受け取る。",
+  "options": [
+    {"id": "allowed", "text": "サーバーで 1 と 2 だけを受け付け、ほかは理由を返して拒否する"},
+    {"id": "client", "text": "新版の選択肢から 3 を外し、サーバーでは任意の整数を保存する"},
+    {"id": "replace", "text": "1 と 2 以外は通常便として登録し、処理成功を返す"},
+    {"id": "obsolete", "text": "サーバーで 3 だけを拒否し、ほかの整数を受け付ける"}
+  ],
+  "correctOptionIds": ["allowed"],
+  "hintZh": "除了旧版会发来的值，还要考虑没有列出的值。题目要求返回错误，禁止擅自更改用户选择。",
+  "explanationJa": "受け付ける値が二つに決まっているので、サーバー側で許可リストと照合します。旧版からの 3 も未知の値も、理由を伝えて登録を止めます。",
+  "explanationZh": "界面只约束对应版本的输入渠道。服务端在写入前将配送类别与合法值集合 {1,2} 对照，可覆盖旧版和未来未知值。只排除 3 会放过其他未定义值，静默替换又会改变业务含义。",
+  "misconceptionZh": "“已经删除了选项”不等于所有输入源都不再发送它。数据入口仍需有独立判断。",
+  "terms": [
+    {"ja": "受け付ける値を明示する", "sql": "enumerate valid values", "zh": "明确列出允许值"}
+  ],
+  "reviewPromptJa": "古いアプリとの互換性をどう扱いますか。",
+  "referenceJa": "廃止した区分は別の便に読み替えず、登録を止めて再選択をお願いします。受け付ける区分はサーバー側でも確認します。",
+  "referenceZh": "已废止的类别不能擅自映射到其他配送方式。应停止登记并提示重选，服务端也要核对允许范围。",
+  "references": ["https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SEC-006",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "security.log.minimization",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "信息安全基础",
+  "difficulty": 2,
+  "knowledgePoints": ["障害調査の記録設計", "データの最小化"],
+  "termIds": ["log", "trace-id", "personal"],
+  "title": "処理を追える記録の粒度",
+  "prompt": "複数のサービスを通る申込みで、失敗した処理の流れ、発生時刻、失敗箇所、エラー種別をログから調べたい。個人情報や入力本文は記録できない。同じ時刻に同種の申込みが複数届く。どの項目を各サービスで記録すればよいか。",
+  "rows": [],
+  "sql": "受付から完了まで識別子の引継ぎが可能。\nエラーコードには入力内容を含めない。",
+  "options": [
+    {"id": "trace", "text": "入力内容とは独立した申込みごとの一意の ID、時刻、サービス名、エラーコード"},
+    {"id": "time", "text": "秒単位の時刻、サービス名、エラーコード"},
+    {"id": "body", "text": "入力本文、時刻、サービス名、エラーコード"},
+    {"id": "local", "text": "サービス内だけで発行し相互に対応しない ID、時刻、サービス名、エラーコード"}
+  ],
+  "correctOptionIds": ["trace"],
+  "hintZh": "同一笔申请需要跨服务关联，不同申请又要能区分。找出既能关联、又不记录用户提交内容的最小组合。",
+  "explanationJa": "申込みごとに入力内容とは独立した追跡用の識別子を発行し、各サービスで同じ値を記録します。これなら同時刻の申込みを区別し、入力本文を残さずに失敗箇所をたどれます。",
+  "explanationZh": "使用与输入无关的单次申请标识，配合时间、服务及错误码，可以串联同一流程。只有时间戳会因并发而混淆，各服务单独生成且没有映射的标识也不能跨服务关联。日志自身仍需访问和保存期限管理。",
+  "misconceptionZh": "关联所需的是同一次处理的标识，不是申请人的身份。不要为方便排障而把请求全文写入日志。",
+  "terms": [
+    {"ja": "処理の流れをたどる", "sql": "trace a request", "zh": "追踪一次请求的处理路径"}
+  ],
+  "reviewPromptJa": "入力内容を残さずにどう調査しますか。",
+  "referenceJa": "受付時に申込みごとの識別子を発行し、各サービスに引き継ぎます。その値でログを突き合わせれば、どこで失敗したかを確認できます。",
+  "referenceZh": "受理时为每笔申请生成标识，传给各服务。按该标识核对日志，就能定位失败环节。",
+  "references": ["https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SEC-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

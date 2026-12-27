@@ -1,0 +1,42 @@
+{
+  "id": "algorithm.stack.postfix",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "算法与数据结构",
+  "difficulty": 2,
+  "knowledgePoints": ["スタックと演算順序", "逆ポーランド記法"],
+  "termIds": ["stack", "postfix", "operand"],
+  "title": "式を評価する順序",
+  "prompt": "後置記法の式を左から読み、数値をスタックに積む。演算子が現れたら、先に取り出した値を右の被演算子、次に取り出した値を左の被演算子とし、結果を積む。最後に残る値はどれか。",
+  "rows": [],
+  "sql": "18  6  2  -  /  3  *\n\n/ は小数を切り捨てない除算",
+  "options": [
+    {"id": "exact", "text": "13.5"},
+    {"id": "integer", "text": "12"},
+    {"id": "reverse", "text": "-13.5"},
+    {"id": "infix", "text": "3"}
+  ],
+  "correctOptionIds": ["exact"],
+  "hintZh": "遇到减号时栈底还有 18。算完减法后，再判断哪一个数是除数。",
+  "explanationJa": "最初の演算は 6 − 2 で、スタックには下から 18 と 4 が残ります。次は 18 ÷ 4 で 4.5 です。これに 3 を掛けると 13.5 になります。",
+  "explanationZh": "后缀表达式无需括号，栈上的顺序保留了操作数位置。等价中缀式为 (18 ÷ (6 − 2)) × 3。题目约定保留小数，所以中间结果 4.5 不能提前截断。",
+  "misconceptionZh": "与加法不同，减法和除法交换左右操作数通常会改变结果。",
+  "terms": [
+    {"ja": "取り出す順番に注意する", "sql": "check the pop order", "zh": "注意弹栈顺序"}
+  ],
+  "reviewPromptJa": "この計算を確認するテストをどう選びますか。",
+  "referenceJa": "加算だけでは左右の取り違えに気付けません。引き算を含めて、割り切れない値でも結果を確認しましょう。",
+  "referenceZh": "只测加法发现不了左右颠倒。建议加入减法，并验证不能整除时的结果。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设逐个读入操作数与二元运算符。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "ALG-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

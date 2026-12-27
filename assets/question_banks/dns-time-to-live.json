@@ -1,0 +1,42 @@
+{
+  "id": "network.dns.remaining-ttl",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "网络与 HTTP",
+  "difficulty": 2,
+  "knowledgePoints": ["DNS キャッシュ", "TTL", "名前解決"],
+  "termIds": ["resolution", "expiry", "authoritative", "cache"],
+  "title": "切替後も旧アドレスが返る理由",
+  "prompt": "名前解決を行うサーバーが、12:00:00 に旧アドレスを TTL 600 秒でキャッシュした。12:03:00 に権威サーバーでアドレスを変更し、TTL も 60 秒に短縮した。12:07:30 に同じ名前を再度問い合わせると、どの値が返り、有効期限まで何秒残っているか。先読みやキャッシュの破棄はなく、期限内は保存した値を使う。",
+  "rows": [],
+  "sql": "12:00:00   192.0.2.10   TTL 600\n12:03:00   192.0.2.20   TTL  60",
+  "options": [
+    {"id": "reset", "text": "旧アドレス、330 秒"},
+    {"id": "remaining", "text": "旧アドレス、150 秒"},
+    {"id": "fresh", "text": "新アドレス、60 秒"},
+    {"id": "short", "text": "旧アドレス、60 秒"}
+  ],
+  "correctOptionIds": ["remaining"],
+  "hintZh": "缓存开始计时的时间点和权威服务器修改记录的时间点不同。",
+  "explanationJa": "取得時の TTL に従うため、旧アドレスの有効期限は 12:10:00 です。12:07:30 からは 2 分 30 秒、つまり 150 秒残っています。後から変更した TTL は既存のキャッシュには反映されません。",
+  "explanationZh": "从最初缓存起已过 450 秒，剩余 600 − 450 = 150 秒。权威服务器的修改不会主动刷新这一份缓存。这里排除了提前刷新、驱逐和过期后继续服务等实现差异。",
+  "misconceptionZh": "切换时才缩短 TTL，并不能缩短客户端已经取得的旧记录寿命。",
+  "terms": [
+    {"ja": "事前に短くしておく", "sql": "lower in advance", "zh": "提前调短"}
+  ],
+  "reviewPromptJa": "次回の切替手順をどう改善しますか。",
+  "referenceJa": "切替の直前に TTL を下げても、古い値が残ります。元の TTL を見込んで早めに短縮し、切替後もしばらくは両方の宛先で受け付けましょう。",
+  "referenceZh": "临切换才调低 TTL 仍会遗留旧值。应按原 TTL 提前缩短，并在切换后让新旧两个地址并行服务一段时间。",
+  "references": ["https://www.rfc-editor.org/rfc/rfc1035.html#section-3.2.1"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "NET-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

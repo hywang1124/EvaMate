@@ -6,6 +6,9 @@
   "section": "DATABASE",
   "questionType": "single_choice",
   "knowledgePoints": ["セーブポイント","トランザクション","ロールバック"],
+  "category": "数据库与 SQL",
+  "difficulty": 2,
+  "termIds": ["savepoint", "transaction", "commit"],
   "title": "取り消される在庫更新",
   "prompt": "SQLite の在庫表 stock は1行だけで、数量（qty）の初期値は7である。他の処理による更新はなく、次の文はすべて成功する。コミット後の数量はいくつか。",
   "rows": [],
@@ -27,6 +30,8 @@
   ],
   "reviewPromptJa": "コードレビューでどう説明しますか。",
   "referenceJa": "この処理では二度目の更新だけを取り消しています。最初の更新も戻す必要があるなら、トランザクション全体をロールバックしましょう。",
+  "referenceZh": "当前只撤销了第二次更新。若第一次也要撤销，应回滚整个事务。",
+  "references": ["https://www.sqlite.org/lang_savepoint.html"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

@@ -1,0 +1,42 @@
+{
+  "id": "os.round-robin.wait",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "操作系统与计算机基础",
+  "difficulty": 3,
+  "knowledgePoints": ["CPU スケジューリング", "ターンアラウンドタイム"],
+  "termIds": ["round-robin", "time-slice", "wait", "queue"],
+  "title": "処理 B が CPU を待つ時間",
+  "prompt": "時刻 0 に A、B、C がこの順で待ち行列に入り、1 個の CPU をラウンドロビンで使う。タイムスライスは 2 ミリ秒で、未完了の処理は末尾へ戻す。入出力待ちと切替時間はなく、処理が終われば直ちに次へ移る。B の完了時刻と、B の待ち時間の合計はそれぞれ何ミリ秒か。",
+  "rows": [],
+  "sql": "必要な CPU 時間\nA: 5 ms    B: 3 ms    C: 1 ms",
+  "options": [
+    {"id": "response", "text": "4、2"},
+    {"id": "slot", "text": "9、6"},
+    {"id": "wait", "text": "8、5"},
+    {"id": "elapsed", "text": "8、8"}
+  ],
+  "correctOptionIds": ["wait"],
+  "hintZh": "画出时间轴。B 消耗 CPU 的时段不计入等待时间，短任务用完后立即让出处理器。",
+  "explanationJa": "実行順は A（0〜2）、B（2〜4）、C（4〜5）、A（5〜7）、B（7〜8）です。B は時刻 8 に完了し、待ったのは 0〜2 と 4〜7 の合計 5 ミリ秒です。",
+  "explanationZh": "B 执行两轮，第一轮结束后还剩 1 毫秒。C 只运行 1 毫秒，不必耗尽整个时间片。B 的周转时间是 8，减去实际运行的 3，等待时间为 5 毫秒。",
+  "misconceptionZh": "首次获得 CPU 的时间不是累计等待时间。进程重新进入就绪队列后，还会继续等待。",
+  "terms": [
+    {"ja": "末尾に回す", "sql": "move to the back of the queue", "zh": "移至队尾等待下一轮"}
+  ],
+  "reviewPromptJa": "待ち時間の集計方法をどう説明しますか。",
+  "referenceJa": "最初に CPU を使うまでの時間だけでは足りません。処理を再開するまでに待った時間も合計しています。",
+  "referenceZh": "不能只计首次获得 CPU 前的等待。恢复执行之前重新排队的时间也包含在内。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "逐个时间片模拟就绪队列。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "OS-005",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

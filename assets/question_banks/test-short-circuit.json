@@ -1,0 +1,42 @@
+{
+  "id": "test.coverage.short-circuit",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "软件工程与测试",
+  "difficulty": 3,
+  "knowledgePoints": ["論理式のテスト", "判定条件網羅", "条件網羅"],
+  "termIds": ["coverage", "short-circuit", "branch"],
+  "title": "二つの条件の評価結果",
+  "prompt": "次の分岐では左から短絡評価する。テストの組には、判定全体が真と偽になることに加え、条件網羅も求める。ここでは A、B がそれぞれ実際に真と偽の両方に評価されることを条件とし、評価されなかった値は数えない。必要なテストケースの最小数はいくつか。",
+  "rows": [],
+  "sql": "if A && B:\n    accept()\nelse:\n    reject()",
+  "options": [
+    {"id": "two", "text": "2 件"},
+    {"id": "all", "text": "4 件"},
+    {"id": "one", "text": "1 件"},
+    {"id": "three", "text": "3 件"}
+  ],
+  "correctOptionIds": ["three"],
+  "hintZh": "先列出 B 会实际被求值的输入，再考虑如何让 A 自身也出现另一种结果。",
+  "explanationJa": "B を真と偽にするには A が真のケースが 2 件必要です。これとは別に A が偽のケースも 1 件必要です。この 3 件で分岐の両側も通ります。",
+  "explanationZh": "可用 (真,真)、(真,假)、(假,真)。前两组保证 B 的两个结果，并分别走接受与拒绝分支。最后一组使 A 为假，B 被跳过。由于前两组都要求 A 为真，第三组无法省掉。",
+  "misconceptionZh": "给 B 传入假值，并不保证运行时真的对 B 求过值。只看是否走过两条分支也不足以证明每个条件都覆盖了。",
+  "terms": [
+    {"ja": "評価されずに終わる", "sql": "skip evaluation", "zh": "未经求值便结束"}
+  ],
+  "reviewPromptJa": "テストが 2 件では足りない理由を説明してください。",
+  "referenceJa": "A が偽だと B は評価されません。A が真のまま B だけを変える 2 件と、A を偽にする 1 件が必要です。",
+  "referenceZh": "A 为假时跳过 B。需要两组 A 为真、只改变 B 的用例，再补一组 A 为假的用例。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设短路求值口径枚举四种布尔输入的全部子集。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "TEST-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

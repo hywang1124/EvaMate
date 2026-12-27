@@ -1,0 +1,42 @@
+{
+  "id": "network.transfer.goodput",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "网络与 HTTP",
+  "difficulty": 1,
+  "knowledgePoints": ["伝送時間", "ビットとバイト", "実効速度"],
+  "termIds": ["bandwidth", "effective-rate"],
+  "title": "夜間のファイル転送",
+  "prompt": "帯域幅が 80 Mbit/s の回線で 450 MB のファイルを送る。送信中、ファイル本体の実効速度は帯域幅の 75 % で一定とする。送信前の準備に別途 3 秒かかる。準備開始から転送完了まで何秒か。1 MB は 10⁶ バイト、1 バイトは 8 ビットとする。",
+  "rows": [],
+  "sql": "1 Mbit/s = 10⁶ bit/s",
+  "options": [
+    {"id": "elapsed", "text": "63 秒"},
+    {"id": "wire", "text": "48 秒"},
+    {"id": "content", "text": "60 秒"},
+    {"id": "units", "text": "10.5 秒"}
+  ],
+  "correctOptionIds": ["elapsed"],
+  "hintZh": "先统一数据量与速度的单位。准备时间不受线路利用率影响。",
+  "explanationJa": "450 MB は 3,600 Mbit です。実効速度は 80 × 0.75 で 60 Mbit/s なので、送信に 60 秒かかります。準備時間を加えると 63 秒です。",
+  "explanationZh": "文件大小按字节给出，链路按位计。把文件大小乘 8 后除以有效速率，结果是 60 秒。准备在传输开始前完成，两段不重叠，应相加。",
+  "misconceptionZh": "75% 只用于折算传输速率。若直接以 450 ÷ 60 计算，就把字节和位混用了。",
+  "terms": [
+    {"ja": "準備時間を見込む", "sql": "allow for setup time", "zh": "把准备时间算进去"}
+  ],
+  "reviewPromptJa": "転送が予定の 1 分を超えることをチームに伝えてください。",
+  "referenceJa": "データを送るだけで 60 秒かかります。準備を含めると 63 秒なので、後続ジョブの開始時刻に少し余裕を持たせましょう。",
+  "referenceZh": "仅传输就需 60 秒，含准备是 63 秒，建议给后续任务的启动时间预留一点余量。",
+  "references": ["题设十进制单位与时间关系，文件位数 ÷ 有效速率 + 串行准备时间。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "NET-005",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

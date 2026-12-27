@@ -1,0 +1,42 @@
+{
+  "id": "project.evm.variance",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "项目管理与 IT 实务",
+  "difficulty": 2,
+  "knowledgePoints": ["出来高管理", "スケジュール差異", "コスト差異"],
+  "termIds": ["progress", "actual-cost", "variance"],
+  "title": "支出が計画額を下回った月",
+  "prompt": "月末にプロジェクトの進捗を出来高管理で確認する。計画していた作業の予算額を PV、実際に完了した作業の予算額を EV、実コストを AC とする。スケジュール差異 SV とコスト差異 CV の組合せはどれか。",
+  "rows": [],
+  "sql": "PV = 120 万円\nEV =  90 万円\nAC = 100 万円",
+  "options": [
+    {"id": "plan", "text": "SV は −30 万円、CV は ＋20 万円"},
+    {"id": "reverse", "text": "SV は ＋30 万円、CV は ＋10 万円"},
+    {"id": "earned", "text": "SV は −30 万円、CV は −10 万円"},
+    {"id": "swap", "text": "SV は −10 万円、CV は −30 万円"}
+  ],
+  "correctOptionIds": ["earned"],
+  "hintZh": "差异以已完成工作按预算计的价值为出发点。进度和成本使用不同的比较对象。",
+  "explanationJa": "SV は EV − PV で −30 万円、CV は EV − AC で −10 万円です。完成した作業の量が計画を下回り、その作業には予算よりも多くの費用がかかっています。",
+  "explanationZh": "本期原计划完成 120 万日元的工作，实际只完成预算价值 90 万的部分，所以进度落后 30 万。为完成这部分工作花了 100 万，比其预算多 10 万。两项差异都用货币计量，不能据此直接推出落后几天。",
+  "misconceptionZh": "实际支出少于计划总额，不代表成本节约。必须对照同一批已完成工作的预算价值。",
+  "terms": [
+    {"ja": "出来高に対して費用がかさむ", "sql": "cost more than the value earned", "zh": "相对已完成工作量，成本偏高"}
+  ],
+  "reviewPromptJa": "支出だけでは順調と判断できない理由を説明してください。",
+  "referenceJa": "支出は計画額を下回っていますが、完了した分の予算は 90 万円です。実際には 100 万円かかっており、進捗とコストの両方に課題があります。",
+  "referenceZh": "支出虽低于计划额，已完成工作的预算却只有 90 万日元。实际花费 100 万，进度和成本两方面都存在问题。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "EVM 的 SV = EV − PV、CV = EV − AC。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "PM-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

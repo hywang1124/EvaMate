@@ -6,6 +6,9 @@
   "section": "SQL",
   "questionType": "single_choice",
   "knowledgePoints": ["左外部結合","結合条件","COUNT"],
+  "category": "数据库与 SQL",
+  "difficulty": 2,
+  "termIds": ["count", "left-join", "join-condition"],
   "title": "入金済みの注文数",
   "prompt": "顧客は3人。顧客1は入金済み（paid = 1）の注文が2件、顧客2は未入金の注文が1件、顧客3は注文なし。orders.id は NOT NULL とする。次の SQL が返す件数を顧客 ID 順に並べたものはどれか。",
   "rows": [],
@@ -18,7 +21,7 @@
   ],
   "correctOptionIds": ["count-id"],
   "hintZh": "paid = 1 表示已付款。先确定 ON 匹配到哪些订单，再考虑 COUNT(o.id) 如何处理补出的 NULL。",
-  "explanationJa": "入金済みの注文が結合されるのは顧客1だけです。顧客2と3の行も残りますが、どちらも o.id が NULL なので、COUNT(o.id) は 0 になります。",
+  "explanationJa": "左外部結合の結合条件を満たす注文があるのは、顧客1だけです。顧客2と3の行も残りますが、どちらも o.id が NULL なので、COUNT(o.id) は 0 になります。",
   "explanationZh": "顾客 1 匹配两行。顾客 2 仅有未付款订单，顾客 3 没有订单，两者都由 LEFT JOIN 保留并在右侧补 NULL。COUNT(o.id) 忽略 NULL，故结果为 2、0、0。若把付款条件移到 WHERE，这两位顾客就会消失。",
   "misconceptionZh": "COUNT(*) 连补出的行也会统计，未匹配到订单的顾客会被误记为 1 件。",
   "terms": [
@@ -27,6 +30,8 @@
   ],
   "reviewPromptJa": "コードレビューでどう説明しますか。",
   "referenceJa": "注文がゼロの顧客も表示したいので、入金条件は ON 句に置き、件数は注文 ID で数えましょう。",
+  "referenceZh": "要保留零订单顾客，就把付款条件写在 ON 中，再统计订单 ID。",
+  "references": ["https://www.sqlite.org/lang_select.html", "https://www.sqlite.org/lang_aggfunc.html"],
   "source": {
     "kind": "original",
     "author": "EvaMate",

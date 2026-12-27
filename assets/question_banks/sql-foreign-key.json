@@ -1,0 +1,42 @@
+{
+  "id": "db.foreign-key.cascade",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "数据库与 SQL",
+  "difficulty": 2,
+  "knowledgePoints": ["外部キー制約", "参照整合性", "ON DELETE CASCADE"],
+  "termIds": ["foreign-key", "primary-key", "referential", "count"],
+  "title": "部署を削除した後の所属表",
+  "prompt": "SQLite の外部キー制約は有効で、部署表 depts の主キーは id で、8 と 9 が登録済みである。所属表には下記の 3 行だけがあり、ほかに制約やトリガーはない。部署 8 を削除すると、所属表に残る会員番号はどれか。",
+  "rows": [],
+  "sql": "CREATE TABLE members (\n  id INTEGER PRIMARY KEY,\n  dept INTEGER REFERENCES depts(id)\n    ON DELETE CASCADE\n);\nINSERT INTO members VALUES\n  (11,8), (12,9), (13,NULL);\nDELETE FROM depts WHERE id = 8;",
+  "options": [
+    {"id": "only-nine", "text": "12 のみ"},
+    {"id": "all", "text": "11、12、13"},
+    {"id": "remaining", "text": "12、13"},
+    {"id": "removed", "text": "11 のみ"}
+  ],
+  "correctOptionIds": ["remaining"],
+  "hintZh": "假定部门 8 和 9 均已存在。判断每行实际引用了哪个部门，再按外键动作处理。",
+  "explanationJa": "部署 8 を参照しているのは 11 だけです。参照整合性を保つため、その行も削除されます。12 は部署 9 に所属し、13 は所属先が未設定なので、残る件数は 2 件です。",
+  "explanationZh": "级联删除只沿着匹配的引用生效。11 的部门编号是 8，跟随父行删除。12 指向 9，13 的外键允许为空且未指向具体部门。若要保留 11 而清空其部门编号，应另行评估 SET NULL。",
+  "misconceptionZh": "CASCADE 不会删除所有子行，也不会把匹配行的部门编号自动改为 NULL。",
+  "terms": [
+    {"ja": "削除に連動する", "sql": "cascade on delete", "zh": "随父记录删除而联动"}
+  ],
+  "reviewPromptJa": "所属履歴を残す要件が加わりました。どこを見直しますか。",
+  "referenceJa": "今の外部キーでは部署を削除すると所属レコードも消えます。履歴が必要なら、部署は削除せずに廃止日を記録する案を検討しましょう。",
+  "referenceZh": "现有外键会连带删除所属记录。若须留存历史，建议保留部门记录，增加停用日期。",
+  "references": ["https://www.sqlite.org/foreignkeys.html#fk_actions"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "SQL-006",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "test.resource.release",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "软件工程与测试",
+  "difficulty": 2,
+  "knowledgePoints": ["異常系のテスト", "資源管理"],
+  "termIds": ["exception", "release", "normal-end"],
+  "title": "接続を返す経路",
+  "prompt": "接続の取得後は、正常終了した場合も例外が発生した場合も、取得した接続を必ず 1 回だけ解放する。例外処理が明示されていない次のコードで、解放漏れを再現できるテストはどれか。open は失敗時に接続を確保せず、close は失敗しない。例外は呼出し元へ伝わり、暗黙の解放はない。",
+  "rows": [],
+  "sql": "conn = open()\nrows = read(conn)\nclose(conn)\nreturn format(rows)",
+  "options": [
+    {"id": "open", "text": "open で例外を発生させる"},
+    {"id": "read", "text": "read で例外を発生させる"},
+    {"id": "format", "text": "format で例外を発生させる"},
+    {"id": "empty", "text": "read で空の一覧を正常に返す"}
+  ],
+  "correctOptionIds": ["read"],
+  "hintZh": "画出资源从成功获取到显式释放之间的区间，异常必须发生在其中。",
+  "explanationJa": "read が例外を送出すると close まで進みません。open の失敗時にはまだ接続がなく、format の時点では解放済みです。空の一覧でも正常に戻れば close は実行されます。",
+  "explanationZh": "需要同时满足“已成功获取连接”和“未执行释放”两个条件。read 抛出异常就是这条路径。可将读取放进语言提供的资源管理结构，或在成功获取后用 finally 保证释放。",
+  "misconceptionZh": "异常本身未必导致泄漏。关键是发生异常的时点，以及退出该路径时谁仍持有资源。",
+  "terms": [
+    {"ja": "後始末を保証する", "sql": "ensure cleanup", "zh": "确保退出路径执行清理"}
+  ],
+  "reviewPromptJa": "このコードのどこを直しますか。",
+  "referenceJa": "読み取りに失敗すると接続が返されません。接続を取得した直後から、例外が起きても解放される構造に変えましょう。",
+  "referenceZh": "读取失败后连接没有归还。建议从成功获取连接开始就保证即使发生异常也能释放。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设四条路径追踪获取、读取、释放、格式化事件。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "TEST-003",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}

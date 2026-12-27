@@ -1,0 +1,42 @@
+{
+  "id": "algorithm.bfs.frontier",
+  "revision": 1,
+  "examCode": "FE",
+  "examVersion": "2026",
+  "section": "A",
+  "questionType": "single_choice",
+  "category": "算法与数据结构",
+  "difficulty": 2,
+  "knowledgePoints": ["グラフの探索順", "探索済みの管理"],
+  "termIds": ["breadth", "queue", "vertex"],
+  "title": "依存先をたどる順番",
+  "prompt": "次の有向グラフを S から幅優先探索する。頂点を待ち行列に入れた時点で発見済みとし、二度と入れない。先頭から一つ取り出し、右欄の順で未発見の隣接頂点を末尾に追加する。3 個目の頂点の処理を終えた直後の待ち行列は、先頭から順にどうなっているか。",
+  "rows": [],
+  "sql": "S → A, B\nA → C, D\nB → D, E\nC → S\nD → E\nE → なし",
+  "options": [
+    {"id": "after-two", "text": "B、C、D"},
+    {"id": "repeat", "text": "C、D、D、E"},
+    {"id": "unique", "text": "C、D、E"},
+    {"id": "depth", "text": "B、D"}
+  ],
+  "correctOptionIds": ["unique"],
+  "hintZh": "从只含 S 的队列开始。把“已经排队”和“已经取出处理完毕”分开记录。",
+  "explanationJa": "S を処理すると A、B が並びます。A の処理後は B、C、D です。3 個目の B から見た D は既に発見済みなので、E だけを追加します。",
+  "explanationZh": "队列依次变为 [A,B]、[B,C,D]、[C,D,E]。B 也指向 D，但 D 在处理 A 时已经入队。若仅在出队时做标记，多个前驱可能反复把同一顶点加入队列。",
+  "misconceptionZh": "题目问处理完第三个顶点后的待处理队列，不是已访问顺序。D 当前还没有出队，但已被发现。",
+  "terms": [
+    {"ja": "二重に登録しない", "sql": "avoid double enqueueing", "zh": "避免重复入队"}
+  ],
+  "reviewPromptJa": "同じ部品が二度処理される原因をどう説明しますか。",
+  "referenceJa": "取り出すまで印を付けないと、別の依存元から同じ部品が追加されます。待ち行列に入れる時点で発見済みにしましょう。",
+  "referenceZh": "如果等到出队才做标记，另一个依赖方也会把该组件加入队列。建议入队时就标记已发现。",
+  "references": ["https://www.ipa.go.jp/shiken/syllabus/dbu78f0000005ve1-att/syllabus_fe_ver1_9_2.pdf", "按题设入队时标记、先进先出的规则执行。"],
+  "source": {
+    "kind": "original",
+    "author": "EvaMate",
+    "year": 2026,
+    "number": "ALG-002",
+    "adapted": false,
+    "permission": "题目、数据和解析为 EvaMate 原创，使用范围依项目许可。"
+  }
+}
