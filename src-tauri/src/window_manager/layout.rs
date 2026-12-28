@@ -1,4 +1,4 @@
-use tauri::{Monitor, PhysicalPosition, PhysicalSize};
+use tauri::{LogicalSize, Monitor, PhysicalPosition, PhysicalSize};
 
 pub(super) type Point = PhysicalPosition<i32>;
 pub(super) type Size = PhysicalSize<u32>;
@@ -54,6 +54,11 @@ fn fit(origin: i32, extent: u32, size: u32, desired: i32) -> i32 {
 impl WorkArea {
     pub(super) fn px(self, logical: f64) -> u32 {
         (logical * self.scale).round() as u32
+    }
+
+    pub(super) fn dashboard_minimum(self, available: Size) -> LogicalSize<f64> {
+        let limit = available.to_logical::<f64>(self.scale);
+        LogicalSize::new(limit.width.min(780.), limit.height.min(560.))
     }
 
     pub(super) fn contains(self, point: Point) -> bool {
@@ -202,6 +207,19 @@ mod tests {
         },
         scale: 1.5,
     };
+
+    #[test]
+    fn dashboard_minimum_tracks_dpi_and_respects_small_work_areas() {
+        let min = MAIN.dashboard_minimum(MAIN.size);
+        assert_eq!(min.to_physical::<u32>(SIDE.scale), Size::new(1170, 840));
+        let min = SIDE.dashboard_minimum(SIDE.size);
+        assert_eq!(min.to_physical::<u32>(MAIN.scale), Size::new(780, 560));
+        let small = Size::new(1024, 701);
+        assert_eq!(
+            SIDE.dashboard_minimum(small).to_physical::<u32>(SIDE.scale),
+            small
+        );
+    }
 
     #[test]
     fn work_area_handles_negative_origins_and_small_screens() {

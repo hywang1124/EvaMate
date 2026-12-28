@@ -80,11 +80,12 @@ fn restore(window: &WebviewWindow, saved: Option<Geometry>) -> tauri::Result<()>
         .height
         .saturating_sub(frame.height.saturating_sub(inner.height))
         .max(1);
-    let min = Size::new(width.min(area.px(780.)), height.min(area.px(560.)));
+    // 保留逻辑尺寸约束，让系统在跨屏拖动时按目标屏的 DPI 换算。
+    let min = area.dashboard_minimum(Size::new(width, height));
     window.set_min_size(Some(min))?;
     let size = Size::new(
-        area.px(logical.0.into()).clamp(min.width, width),
-        area.px(logical.1.into()).clamp(min.height, height),
+        area.px(logical.0.into()).clamp(area.px(min.width), width),
+        area.px(logical.1.into()).clamp(area.px(min.height), height),
     );
     window.set_size(size)?;
     let outer = window.outer_size()?;
