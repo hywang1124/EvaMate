@@ -482,7 +482,12 @@ fn present(app: AppHandle, generation: u32) -> Result<(), String> {
             window_manager::present(&app, page).map_err(|e| e.to_string())?;
         }
         if preview() {
-            eprintln!("Preview presented: {page:?} in {:?}", requested.elapsed());
+            let event = if keep_position {
+                "refreshed"
+            } else {
+                "presented"
+            };
+            eprintln!("Preview {event}: {page:?} in {:?}", requested.elapsed());
         }
     }
     Ok(())

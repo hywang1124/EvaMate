@@ -57,6 +57,7 @@ impl Desktop {
     fn changed(&mut self) {
         self.version = self.version.wrapping_add(1);
         if self.page.is_some() {
+            self.requested = std::time::Instant::now();
             self.generation = self.generation.wrapping_add(1);
             self.keep_panel_position = true;
         }

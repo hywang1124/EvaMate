@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
-import { Check, ExternalLink, Save, Square } from 'lucide-react'
+import { Check, ExternalLink, Save } from 'lucide-react'
 import { useState } from 'react'
-import { Speech, stopSpeech } from '../../components/Speech'
+import { Speech } from '../../components/Speech'
 import useHub from '../../core/hub'
 import { AUTO_SLEEP_MINUTES } from '../../core/petState'
 import type { Hub, Preferences, Reminder } from '../../types/learning'
@@ -113,7 +113,6 @@ function Voice({ prefs, update, voices, dirty }: Form & { voices: string[]; dirt
           {prefs.voiceEnabled && !dirty ?
             <Speech label="试听" text="境界値を含めて、テストケースを確認しましょう。" /> :
             <span>{dirty ? '保存后可试听' : '朗读已关闭'}</span>}
-          <button type="button" className="hub-alt" onClick={() => void stopSpeech()}><Square />停止</button>
         </Field>
       </>}
     </>

@@ -126,10 +126,11 @@ describe('本机设置', () => {
     let finish: () => void = () => {}
     mock.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve }))
     click('试听')
+    expect(screen.getAllByRole('button', { name: /^停止/ })).toHaveLength(1)
     expect(mock).toHaveBeenLastCalledWith('speak', expect.objectContaining({ token: expect.any(String) }))
     const token = mock.mock.calls.at(-1)?.[1]
     mock.mockResolvedValueOnce(undefined)
-    await act(async () => { click('停止') })
+    await act(async () => { click('停止朗读') })
     expect(mock).toHaveBeenLastCalledWith('stop_speech', { token: token && 'token' in token ? token.token : undefined })
     await act(async () => finish())
     expect(button('试听')).toBeTruthy()

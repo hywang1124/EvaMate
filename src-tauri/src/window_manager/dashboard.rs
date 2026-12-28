@@ -150,6 +150,10 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
         .theme(Some(tauri::Theme::Dark))
         .disable_drag_drop_handler()
         .build()?;
+    #[cfg(target_os = "windows")]
+    if let Err(error) = crate::platform::reduce_memory(&window) {
+        eprintln!("学习中心保留默认内存设置：{error}");
+    }
     let handle = app.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { .. } => remember(&handle),
