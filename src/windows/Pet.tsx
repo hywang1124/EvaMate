@@ -77,14 +77,15 @@ export default function Pet() {
     return () => window.clearTimeout(timer)
   }, [phase, visible])
 
+  // 跨窗同步可能重发相同的快照，只有交互阶段和休眠条件变化才重新计时。
+  const autoSleep = visible && status?.settings.autoSleep && !status.studying
   useEffect(() => {
-    if (!visible || !status?.settings.autoSleep || status.studying ||
-        (phase !== 'idle' && phase !== 'hover')) return
+    if (!autoSleep || (phase !== 'idle' && phase !== 'hover')) return
     const timer = window.setTimeout(() => {
       void navigate('autoSleep').catch(console.error)
     }, AUTO_SLEEP_MINUTES * 60_000)
     return () => window.clearTimeout(timer)
-  }, [phase, status, visible])
+  }, [autoSleep, phase])
 
   const drag = useDrag({
     enabled: visible,

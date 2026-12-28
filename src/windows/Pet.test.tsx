@@ -144,6 +144,17 @@ describe('桌宠窗口', () => {
     expect(invoke).toHaveBeenCalledWith('navigate', { intent: 'autoSleep' })
   })
 
+  it('空闲期间重复同步状态或仅切换外观不会延后自动睡眠', async () => {
+    await mountPet()
+    act(() => vi.advanceTimersByTime(delay / 2))
+    update({})
+    update({ settings: { ...defaultSettings, reducedMotion: true } })
+    act(() => vi.advanceTimersByTime(delay / 2 - 1))
+    expect(invoke).not.toHaveBeenCalledWith('navigate', { intent: 'autoSleep' })
+    act(() => vi.advanceTimersByTime(1))
+    expect(invoke).toHaveBeenCalledWith('navigate', { intent: 'autoSleep' })
+  })
+
   it('隐藏后不保留图层和反馈，重放判题不会二次演出', async () => {
     const pet = await mountPet()
     const answer = () => act(() => listeners.get('answer-feedback')?.({
